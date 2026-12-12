@@ -22,10 +22,11 @@ listed at the end.
 ## Exercises and answers
 
 - EX-001…016: one note at a time, clef label, balanced generation via a shuffled bag, valid range
-  enforcement, A–G multiple choice, A–G keyboard input, unrelated-key filtering, single submission
-  per question, correct/incorrect feedback with the answer revealed, Next, per-question time,
-  progress display, large touch targets, missed-question review. Octave identification (P1) is not
-  tested in answers, but octave is preserved in stored results.
+  enforcement, six full-note multiple-choice options, octave-aware keyboard input (`A4`, `C5`),
+  single submission per question, correct/incorrect feedback with the answer revealed, Next,
+  per-question time, progress display, large touch targets, missed-question review. Octave
+  identification (EX-015, P1) is now part of every answer; stored results keep both the answered
+  letter and octave.
 
 ## Notation
 
@@ -60,6 +61,8 @@ listed at the end.
 - SET-005/006: reduced-motion preference plus OS media query; light/dark/system themes.
 - Added language setting (English / Tiếng Việt), persisted with settings; full UI, aria labels,
   document language/title, and date formatting switch immediately.
+- Added note sound choice (recorded piano samples / synth), persisted with settings. Samples are
+  bundled offline and precached; synth is the fallback if a sample fails to load.
 
 ## PWA
 
@@ -70,9 +73,10 @@ listed at the end.
 
 ## Note playback (beyond MVP scope, user-requested)
 
-- Tapping/clicking the staff card plays the current note as a synthesized piano-like tone using
-  Web Audio (offline, no samples). Uses tested MIDI/frequency conversion, is keyboard-operable,
-  and has a translated accessible label + hint.
+- Tapping/clicking the staff card plays the current note with either the bundled `piano-keys-long-reverb`
+  samples (public-domain pack, note name in the last two filename characters) or the synth.
+- Uses tested MIDI/frequency conversion, is keyboard-operable, and has a translated accessible
+  label + hint. Samples are precached for offline use and fall back to synth if unavailable.
 
 ## Accessibility / NFR
 
@@ -82,7 +86,7 @@ listed at the end.
 
 ## Verification
 
-- `npm test`: 8 files, 68 tests passing (music mapping, generator balance, scoring, progress,
+- `npm test`: 8 files, 75 tests passing (music mapping, generator balance, scoring, progress,
   validation, storage, UI flows).
 - `npm run typecheck`: clean.
 - `npm run build`: production build succeeds; PWA plugin precaches 14 entries.

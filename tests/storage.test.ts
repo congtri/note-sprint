@@ -59,12 +59,19 @@ describe('settings persistence', () => {
     expect(settings.defaultClef).toBe('treble');
     expect(settings.theme).toBe('system');
     expect(settings.language).toBe('en');
+    expect(settings.noteSound).toBe('piano');
   });
 
   it('persists the Vietnamese language preference', async () => {
     const initial = await getSettings();
     await saveSettings({ ...initial, language: 'vi' });
     expect((await getSettings()).language).toBe('vi');
+  });
+
+  it('persists the note sound choice', async () => {
+    const initial = await getSettings();
+    await saveSettings({ ...initial, noteSound: 'synth' });
+    expect((await getSettings()).noteSound).toBe('synth');
   });
 
   it('persists changes with an updated timestamp', async () => {

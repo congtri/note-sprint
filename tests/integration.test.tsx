@@ -51,7 +51,8 @@ describe('practice flow', () => {
     await user.click(screen.getByRole('button', { name: /^Play / }));
 
     for (let index = 0; index < 10; index += 1) {
-      await user.click(screen.getByRole('button', { name: 'Answer A' }));
+      const choices = screen.getAllByRole('button', { name: /^Answer / });
+      await user.click(choices[0] as HTMLElement);
       const next = await screen.findByRole('button', {
         name: /Next question|See summary/,
       });
@@ -80,8 +81,8 @@ describe('practice flow', () => {
     await user.click(await screen.findByRole('radio', { name: 'Keyboard input' }));
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
 
-    const input = await screen.findByLabelText('Note letter, A to G');
-    await user.type(input, 'a');
+    const input = await screen.findByLabelText('Note name and octave, for example A4');
+    await user.type(input, 'a4');
 
     expect(
       await screen.findByRole('button', { name: /Next question|See summary/ }),
@@ -96,9 +97,10 @@ describe('practice flow', () => {
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
     await screen.findByRole('heading', { name: /Which note is this/i });
 
-    await user.click(screen.getByRole('button', { name: 'Answer A' }));
-    expect(screen.getByRole('button', { name: 'Answer B' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Answer A' })).toBeDisabled();
+    const choices = screen.getAllByRole('button', { name: /^Answer / });
+    await user.click(choices[0] as HTMLElement);
+    expect(choices[0]).toBeDisabled();
+    expect(choices[1]).toBeDisabled();
     expect(screen.getByRole('button', { name: /Next question/ })).toBeInTheDocument();
   });
 });

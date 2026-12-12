@@ -1,4 +1,6 @@
 import { noteFrequency, type Note } from '../domain/notes';
+import type { NoteSound } from '../storage/types';
+import { PIANO_SAMPLE_DIR, PIANO_SAMPLE_FILES } from './pianoSamples';
 
 let audioContext: AudioContext | null = null;
 
@@ -48,11 +50,68 @@ export function playFeedbackSound(correct: boolean, enabled: boolean): void {
   }
 }
 
+const activeSamples = new Set<HTMLAudioElement>();
+
+/** Picks one of the recorded piano takes for a note, when available. */
+export function getPianoSampleUrl(
+  note: Note,
+  randomValue: number = Math.random(),
+): string | null {
+  const files = PIANO_SAMPLE_FILES[`${note.letter}${note.octave}`];
+  if (!files || files.length === 0) return null;
+  const file =
+    files[Math.min(files.length - 1, Math.max(0, Math.floor(randomValue * files.length)))];
+  if (!file) return null;
+  const base = import.meta.env?.BASE_URL ?? '/';
+  return `${base}${PIANO_SAMPLE_DIR}${file}`;
+}
+
+function playSample(note: Note): boolean {
+  if (typeof Audio === 'undefined') return false;
+  const url = getPianoSampleUrl(note);
+  if (!url) return false;
+
+  try {
+    const audio = new Audio(url);
+    audio.preload = 'auto';
+    audio.volume = 0.8;
+    activeSamples.add(audio);
+    let fellBack = false;
+
+    const cleanup = () => {
+      activeSamples.delete(audio);
+    };
+    const fallback = () => {
+      if (fellBack) return;
+      fellBack = true;
+      cleanup();
+      playSynthNote(note);
+    };
+
+    audio.addEventListener('ended', cleanup, { once: true });
+    audio.addEventListener('error', fallback, { once: true });
+    const played = audio.play();
+    if (played && typeof played.catch === 'function') {
+      void played.catch(fallback);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Plays a piano-like tone for the given note. Used when the learner taps the
- * rendered note, independent of the optional answer-feedback beep.
+ * Plays the current note when the learner taps it. Uses the bundled recorded
+ * piano samples when selected, falling back to the synthesized tone if a
+ * sample cannot be loaded (for example offline before its first fetch).
  */
-export function playPianoNote(note: Note): void {
+export function playPianoNote(note: Note, sound: NoteSound = 'piano'): void {
+  if (sound === 'piano' && playSample(note)) return;
+  playSynthNote(note);
+}
+
+/** The original synthesized piano-like tone, also used as a fallback. */
+export function playSynthNote(note: Note): void {
   const Constructor = getAudioContextConstructor();
   if (!Constructor) return;
 

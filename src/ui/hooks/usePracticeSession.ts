@@ -5,7 +5,7 @@ import {
   createQuestionGenerator,
   isAnswerCorrect,
   isSessionComplete,
-  parseAnswer,
+  parseNoteAnswer,
   summarizeResults,
   type ExerciseConfig,
   type Question,
@@ -18,7 +18,7 @@ import type {
   PracticeQuestionResultRecord,
   PracticeSession,
 } from '../../storage/types';
-import type { NoteLetter } from '../../domain/notes';
+import type { Note } from '../../domain/notes';
 
 export type PracticePhase = 'setup' | 'active' | 'summary';
 
@@ -38,7 +38,7 @@ export interface PracticeSessionController {
   saveError: string | null;
   results: QuestionResult[];
   start: (config: ExerciseConfig) => void;
-  submitAnswer: (raw: string | NoteLetter) => QuestionResult | null;
+  submitAnswer: (raw: string | Note) => QuestionResult | null;
   next: () => void;
   finish: () => Promise<void>;
   discard: () => void;
@@ -99,9 +99,9 @@ export function usePracticeSession(
   );
 
   const submitAnswer = useCallback(
-    (raw: string | NoteLetter) => {
+    (raw: string | Note) => {
       if (phase !== 'active' || !question || answeredRef.current) return null;
-      const answer = parseAnswer(raw);
+      const answer = typeof raw === 'string' ? parseNoteAnswer(raw) : raw;
       if (!answer) return null;
 
       answeredRef.current = true;

@@ -6,11 +6,13 @@ import type { Clef, ClefMode, NoteLetter, NoteRange } from '../domain/notes';
 import type { Language } from '../i18n/language';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
+export type NoteSound = 'piano' | 'synth';
 
 export interface AppSettings {
   id: 'settings';
   language: Language;
   theme: ThemePreference;
+  noteSound: NoteSound;
   defaultClef: ClefMode;
   defaultNoteRange: NoteRange;
   defaultQuestionCount: QuestionCount;
@@ -48,6 +50,8 @@ export interface PracticeQuestionResultRecord {
   octave: number;
   staffPosition: number;
   userAnswer: NoteLetter;
+  /** Added with octave answers; null/undefined for older records. */
+  userAnswerOctave?: number | null;
   isCorrect: boolean;
   responseTimeMs: number;
   answeredAt: string;

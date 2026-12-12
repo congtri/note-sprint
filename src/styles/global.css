@@ -758,7 +758,17 @@ svg {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
+}
+
+.keypad-label {
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-transform: uppercase;
 }
 
 .letter-input {
@@ -793,10 +803,24 @@ svg {
 .answer-grid-compact {
   width: 100%;
   max-width: 520px;
+  gap: 6px;
 }
 
 .answer-grid-compact .answer-button {
-  min-height: 52px;
+  flex: 1 1 28px;
+  max-width: 48px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 16px;
+}
+
+.answer-grid-octave {
+  margin-top: 4px;
+}
+
+.letter-input-wide {
+  width: 142px;
+  letter-spacing: 0.02em;
 }
 
 .feedback-slot {

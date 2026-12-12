@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ExerciseConfig } from '../../domain/exercise';
-import { formatNote, type NoteLetter } from '../../domain/notes';
+import { formatNote, notesEqual, type Note, type NoteLetter } from '../../domain/notes';
 import {
   calculateDailySummary,
   type WeakNoteTarget,
@@ -19,6 +19,7 @@ import { usePracticeSession } from '../hooks/usePracticeSession';
 import { playFeedbackSound, playPianoNote } from '../sound';
 
 const LETTERS: readonly NoteLetter[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
+const OCTAVES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8];
 
 interface PracticePageProps {
   settings: AppSettings;
@@ -64,6 +65,7 @@ export function PracticePage({
   });
   const [startError, setStartError] = useState<string | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
+  const [answerInput, setAnswerInput] = useState('');
   const answerInputRef = useRef<HTMLInputElement>(null);
 
   const { t, tp } = useI18n();
@@ -83,6 +85,7 @@ export function PracticePage({
   }, [baseConfig, weakTargets]);
 
   useEffect(() => {
+    setAnswerInput('');
     if (phase !== 'active') return;
     answerInputRef.current?.focus();
   }, [phase, question?.id]);
@@ -96,8 +99,8 @@ export function PracticePage({
   const total = config.questionCount === 'unlimited' ? null : config.questionCount;
   const isLastQuestion = total !== null && answeredCount >= total;
 
-  const handleAnswer = (letter: NoteLetter | string) => {
-    const result = session.submitAnswer(letter);
+  const handleAnswer = (answer: Note | string) => {
+    const result = session.submitAnswer(answer);
     if (result) playFeedbackSound(result.isCorrect, settings.soundEnabled);
   };
 
@@ -117,17 +120,9 @@ export function PracticePage({
         return;
       }
 
-      if (event.key === 'Enter') {
-        if (feedback) {
-          event.preventDefault();
-          session.next();
-        }
-        return;
-      }
-      if (feedback) return;
-      if (/^[a-gA-G]$/.test(event.key)) {
+      if (event.key === 'Enter' && feedback) {
         event.preventDefault();
-        handleAnswer(event.key);
+        session.next();
       }
     };
 
@@ -183,10 +178,10 @@ export function PracticePage({
   };
 
   if (phase === 'active' && question) {
-    const answerButtonClass = (letter: NoteLetter) => {
+    const answerButtonClass = (answer: Note) => {
       if (!feedback) return 'answer-button';
-      if (letter === question.note.letter) return 'answer-button is-correct';
-      if (letter === feedback.userAnswer) return 'answer-button is-wrong';
+      if (notesEqual(answer, question.note)) return 'answer-button is-correct';
+      if (notesEqual(answer, feedback.userAnswer)) return 'answer-button is-wrong';
       return 'answer-button is-dimmed';
     };
 
@@ -240,12 +235,12 @@ export function PracticePage({
           className="staff-card staff-play"
           role="button"
           tabIndex={0}
-          onClick={() => playPianoNote(question.note)}
+          onClick={() => playPianoNote(question.note, settings.noteSound)}
           onKeyDown={(event) => {
             if (event.key === 'Enter' || event.key === ' ') {
               event.preventDefault();
               event.stopPropagation();
-              playPianoNote(question.note);
+              playPianoNote(question.note, settings.noteSound);
             }
           }}
           aria-label={t('staff.playNote', { note: formatNote(question.note) })}
@@ -257,24 +252,34 @@ export function PracticePage({
         <div className="answer-area">
           <h2 className="question-heading">
             {t('session.question')}
-            <span className="keyboard-hint">A–G</span>
+            <span className="keyboard-hint">A4</span>
           </h2>
 
           {config.answerMode === 'multiple-choice' ? (
-            <div className="answer-grid" role="group" aria-label={t('session.answerChoices')}>
-              {LETTERS.map((letter) => (
-                <button
-                  key={letter}
-                  type="button"
-                  className={answerButtonClass(letter)}
-                  onClick={() => handleAnswer(letter)}
-                  disabled={feedback !== null}
-                  aria-label={t('session.answerOption', { letter })}
-                >
-                  {letter}
-                </button>
-              ))}
-            </div>
+            <>
+              <p className="field-hint">{t('session.answerExample')}</p>
+              <div
+                className="answer-grid"
+                role="group"
+                aria-label={t('session.answerChoices')}
+              >
+                {question.choices.map((choice) => {
+                  const label = formatNote(choice);
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      className={answerButtonClass(choice)}
+                      onClick={() => handleAnswer(choice)}
+                      disabled={feedback !== null}
+                      aria-label={t('session.answerOption', { letter: label })}
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
           ) : (
             <div className="keyboard-answer">
               <label className="sr-only" htmlFor="note-letter-input">
@@ -283,33 +288,79 @@ export function PracticePage({
               <input
                 id="note-letter-input"
                 ref={answerInputRef}
-                className="letter-input"
+                className="letter-input letter-input-wide"
                 type="text"
                 inputMode="text"
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
-                maxLength={1}
-                placeholder="A–G"
+                maxLength={2}
+                placeholder="A4"
                 disabled={feedback !== null}
+                value={answerInput}
                 onChange={(event) => {
-                  const value = event.target.value;
-                  event.target.value = '';
-                  const letter = value.trim().toUpperCase();
-                  if (letter.length === 1) handleAnswer(letter);
+                  const value = event.target.value
+                    .toUpperCase()
+                    .replace(/[^A-G0-9]/g, '')
+                    .slice(0, 2);
+                  setAnswerInput(value);
+                  if (/^[A-G][0-9]$/.test(value)) {
+                    handleAnswer(value);
+                    setAnswerInput('');
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return;
+                  const answer = session.submitAnswer(answerInput);
+                  if (answer) {
+                    event.preventDefault();
+                    playFeedbackSound(answer.isCorrect, settings.soundEnabled);
+                    setAnswerInput('');
+                  }
                 }}
               />
-              <div className="answer-grid answer-grid-compact" role="group" aria-label={t('session.answerChoices')}>
+              <p className="field-hint centered">{t('session.answerExample')}</p>
+              <span className="keypad-label">{t('session.letterGroup')}</span>
+              <div
+                className="answer-grid answer-grid-compact"
+                role="group"
+                aria-label={t('session.letterGroup')}
+              >
                 {LETTERS.map((letter) => (
                   <button
                     key={letter}
                     type="button"
-                    className={answerButtonClass(letter)}
-                    onClick={() => handleAnswer(letter)}
+                    className="answer-button answer-button-compact"
+                    onClick={() => {
+                      setAnswerInput(letter);
+                      answerInputRef.current?.focus();
+                    }}
                     disabled={feedback !== null}
-                    aria-label={t('session.answerOption', { letter })}
+                    aria-label={t('session.letterOption', { letter })}
                   >
                     {letter}
+                  </button>
+                ))}
+              </div>
+              <span className="keypad-label">{t('session.octaveGroup')}</span>
+              <div
+                className="answer-grid answer-grid-compact answer-grid-octave"
+                role="group"
+                aria-label={t('session.octaveGroup')}
+              >
+                {OCTAVES.map((octave) => (
+                  <button
+                    key={octave}
+                    type="button"
+                    className="answer-button answer-button-compact"
+                    onClick={() => {
+                      handleAnswer(`${answerInput}${octave}`);
+                      setAnswerInput('');
+                    }}
+                    disabled={feedback !== null || !/^[A-G]$/.test(answerInput)}
+                    aria-label={t('session.octaveOption', { octave })}
+                  >
+                    {octave}
                   </button>
                 ))}
               </div>
@@ -327,7 +378,7 @@ export function PracticePage({
               </strong>
               <span>
                 {feedback.isCorrect
-                  ? t('session.correctDetail', { letter: feedback.question.note.letter })
+                  ? t('session.correctDetail', { note: formatNote(feedback.question.note) })
                   : t('session.correctAnswer', {
                       note: formatNote(feedback.question.note),
                     })}
@@ -419,7 +470,7 @@ export function PracticePage({
                           result.question.clef === 'treble'
                             ? t('clef.label.treble')
                             : t('clef.label.bass'),
-                        answer: result.userAnswer,
+                        answer: formatNote(result.userAnswer),
                       })}
                     </span>
                   </li>

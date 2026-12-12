@@ -1,9 +1,11 @@
 import {
   DEFAULT_NOTE_RANGE,
+  MAX_STAFF_POSITION,
+  MIN_STAFF_POSITION,
   clefsForMode,
-  isNoteLetter,
   isSupportedStaffPosition,
   noteAtStaffPosition,
+  notesEqual,
   positionsInRange,
   type Clef,
   type ClefMode,
@@ -41,11 +43,13 @@ export interface Question {
   note: Note;
   /** Diatonic steps above the bottom staff line. */
   staffPosition: number;
+  /** Multiple-choice options, including the correct note. */
+  choices: Note[];
 }
 
 export interface QuestionResult {
   question: Question;
-  userAnswer: NoteLetter;
+  userAnswer: Note;
   isCorrect: boolean;
   responseTimeMs: number;
   answeredAt: string;
@@ -115,6 +119,43 @@ export interface QuestionGenerator {
   readonly poolSize: number;
 }
 
+function noteKey(note: Note): string {
+  return `${note.letter}${note.octave}`;
+}
+
+/**
+ * Builds six multiple-choice options: the correct note plus nearby notes for
+ * the same clef. Notes inside the configured range are preferred, with notes
+ * from the rest of the staff filling in when the range is narrow.
+ */
+function buildChoices(
+  correct: Note,
+  clef: Clef,
+  config: ExerciseConfig,
+  rng: Rng,
+): Note[] {
+  const inRange = positionsInRange(config.noteRange).map((position) =>
+    noteAtStaffPosition(position, clef),
+  );
+  const allPositions: number[] = [];
+  for (let position = MIN_STAFF_POSITION; position <= MAX_STAFF_POSITION; position += 1) {
+    allPositions.push(position);
+  }
+  const fallback = allPositions.map((position) => noteAtStaffPosition(position, clef));
+
+  const seen = new Set([noteKey(correct)]);
+  const distractors: Note[] = [];
+  for (const note of [...shuffle(inRange, rng), ...shuffle(fallback, rng)]) {
+    const key = noteKey(note);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    distractors.push(note);
+    if (distractors.length >= 5) break;
+  }
+
+  return shuffle([correct, ...distractors], rng);
+}
+
 /**
  * Generates questions from a shuffled bag ("deck") so that over any full cycle
  * every target appears exactly once. This prevents the short-term bias that
@@ -151,24 +192,30 @@ export function createQuestionGenerator(
       if (bag.length === 0) refill();
       const target = bag.pop() as ExerciseTarget;
       lastKey = keyOf(target);
+      const note = noteAtStaffPosition(target.staffPosition, target.clef);
       return {
         id: createId(),
         clef: target.clef,
         staffPosition: target.staffPosition,
-        note: noteAtStaffPosition(target.staffPosition, target.clef),
+        note,
+        choices: buildChoices(note, target.clef, config, rng),
       };
     },
   };
 }
 
-/** Accepts a single A-G letter (case-insensitive). Octaves are not tested in the MVP. */
-export function parseAnswer(raw: string): NoteLetter | null {
-  const value = raw.trim().toUpperCase();
-  return value.length === 1 && isNoteLetter(value) ? value : null;
+/** Accepts a note name with octave, case-insensitive (for example "a4"). */
+export function parseNoteAnswer(raw: string): Note | null {
+  const match = /^\s*([A-Ga-g])([0-9])\s*$/.exec(raw);
+  if (!match) return null;
+  return {
+    letter: (match[1] as string).toUpperCase() as NoteLetter,
+    octave: Number(match[2]),
+  };
 }
 
-export function isAnswerCorrect(question: Question, answer: NoteLetter): boolean {
-  return question.note.letter === answer;
+export function isAnswerCorrect(question: Question, answer: Note): boolean {
+  return notesEqual(question.note, answer);
 }
 
 export function isSessionComplete(questionCount: QuestionCount, answeredCount: number): boolean {

@@ -3,7 +3,12 @@ import { LANGUAGES, LANGUAGE_LABELS, type Language } from '../../i18n/language';
 import { useI18n } from '../../i18n/I18nContext';
 import type { MessageKey, MessageVars } from '../../i18n/messages';
 import { exportData, importData } from '../../storage/repository';
-import type { AppSettings, ExportBundle, ThemePreference } from '../../storage/types';
+import type {
+  AppSettings,
+  ExportBundle,
+  NoteSound,
+  ThemePreference,
+} from '../../storage/types';
 import { validateImportBundle } from '../../storage/validation';
 import { ConfirmDialog } from '../components/Dialog';
 import {
@@ -24,6 +29,11 @@ const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; labelKey: MessageKe
   { value: 'system', labelKey: 'theme.system' },
   { value: 'light', labelKey: 'theme.light' },
   { value: 'dark', labelKey: 'theme.dark' },
+];
+
+const NOTE_SOUND_OPTIONS: ReadonlyArray<{ value: NoteSound; labelKey: MessageKey }> = [
+  { value: 'piano', labelKey: 'noteSound.piano' },
+  { value: 'synth', labelKey: 'noteSound.synth' },
 ];
 
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
@@ -219,6 +229,28 @@ export function SettingsPage({
           </div>
         </fieldset>
 
+        <fieldset className="field">
+          <legend>{t('settings.noteSound')}</legend>
+          <div className="segmented">
+            {NOTE_SOUND_OPTIONS.map((option) => (
+              <label
+                key={option.value}
+                className={`segment ${settings.noteSound === option.value ? 'is-active' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="noteSound"
+                  value={option.value}
+                  checked={settings.noteSound === option.value}
+                  onChange={() => void onUpdateSettings({ noteSound: option.value })}
+                />
+                <span>{t(option.labelKey)}</span>
+              </label>
+            ))}
+          </div>
+          <p className="field-hint">{t('settings.noteSoundHint')}</p>
+        </fieldset>
+
         <label className="toggle-row">
           <span>
             <strong>{t('settings.reduceMotion')}</strong>
@@ -324,6 +356,7 @@ export function SettingsPage({
       <div className="card about-card">
         <h2>{t('settings.aboutTitle')}</h2>
         <p>{t('settings.aboutBody')}</p>
+        <p className="field-hint">{t('settings.sampleCredit')}</p>
       </div>
 
       <ConfirmDialog

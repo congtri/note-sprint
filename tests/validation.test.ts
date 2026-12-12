@@ -40,6 +40,7 @@ function makeBundle(): ExportBundle {
         octave: 4,
         staffPosition: -2,
         userAnswer: 'C',
+        userAnswerOctave: 4,
         isCorrect: true,
         responseTimeMs: 1200,
         answeredAt: '2026-05-10T08:00:10.000Z',
@@ -85,6 +86,34 @@ describe('import validation', () => {
     const result = validateImportBundle({ ...bundle, settings: legacySettings });
     expect(result.ok).toBe(true);
     expect(result.bundle?.settings.language).toBe('en');
+  });
+
+  it('accepts older exports without a note sound preference', () => {
+    const bundle = makeBundle();
+    const { noteSound: _noteSound, ...legacySettings } = bundle.settings;
+    const result = validateImportBundle({ ...bundle, settings: legacySettings });
+    expect(result.ok).toBe(true);
+    expect(result.bundle?.settings.noteSound).toBe('piano');
+  });
+
+  it('rejects an unsupported note sound', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      settings: { ...bundle.settings, noteSound: 'organ' },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/noteSound/i);
+  });
+
+  it('rejects an invalid answered octave', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      results: [{ ...bundle.results[0]!, userAnswerOctave: 12 }],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/userAnswerOctave/i);
   });
 
   it('rejects an unsupported language', () => {

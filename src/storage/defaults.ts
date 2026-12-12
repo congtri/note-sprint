@@ -9,6 +9,7 @@ export function createDefaultSettings(now: string = new Date().toISOString()): A
     id: SETTINGS_ID,
     language: 'en',
     theme: 'system',
+    noteSound: 'piano',
     defaultClef: DEFAULT_EXERCISE_CONFIG.clefMode,
     defaultNoteRange: { ...DEFAULT_NOTE_RANGE },
     defaultQuestionCount: DEFAULT_EXERCISE_CONFIG.questionCount,

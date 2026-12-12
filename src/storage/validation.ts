@@ -20,11 +20,13 @@ import type {
   ExportBundle,
   PracticeQuestionResultRecord,
   PracticeSession,
+  NoteSound,
   SessionStatus,
   ThemePreference,
 } from './types';
 
 const THEMES: readonly ThemePreference[] = ['light', 'dark', 'system'];
+const NOTE_SOUNDS: readonly NoteSound[] = ['piano', 'synth'];
 const CLEF_MODES: readonly ClefMode[] = ['treble', 'bass', 'both'];
 const CLEFS: readonly Clef[] = ['treble', 'bass'];
 const SESSION_STATUSES: readonly SessionStatus[] = ['completed', 'abandoned'];
@@ -54,6 +56,10 @@ function isIntegerInRange(value: unknown, min: number, max: number): value is nu
 
 export function isTheme(value: unknown): value is ThemePreference {
   return typeof value === 'string' && (THEMES as readonly string[]).includes(value);
+}
+
+export function isNoteSound(value: unknown): value is NoteSound {
+  return typeof value === 'string' && (NOTE_SOUNDS as readonly string[]).includes(value);
 }
 
 export function isClefMode(value: unknown): value is ClefMode {
@@ -101,6 +107,7 @@ export function parseSettings(raw: unknown): AppSettings {
     id: 'settings',
     language: isLanguage(raw.language) ? raw.language : base.language,
     theme: isTheme(raw.theme) ? raw.theme : base.theme,
+    noteSound: isNoteSound(raw.noteSound) ? raw.noteSound : base.noteSound,
     defaultClef: isClefMode(raw.defaultClef) ? raw.defaultClef : base.defaultClef,
     defaultNoteRange: isNoteRange(raw.defaultNoteRange)
       ? { min: raw.defaultNoteRange.min, max: raw.defaultNoteRange.max }
@@ -126,6 +133,9 @@ export function validateSettings(raw: unknown): string[] {
     errors.push('settings.language is invalid');
   }
   if (!isTheme(raw.theme)) errors.push('settings.theme is invalid');
+  if (raw.noteSound !== undefined && !isNoteSound(raw.noteSound)) {
+    errors.push('settings.noteSound is invalid');
+  }
   if (!isClefMode(raw.defaultClef)) errors.push('settings.defaultClef is invalid');
   if (!isNoteRange(raw.defaultNoteRange)) errors.push('settings.defaultNoteRange is invalid');
   if (!isQuestionCount(raw.defaultQuestionCount)) {
@@ -189,6 +199,13 @@ export function validateResult(raw: unknown): string[] {
     errors.push('result.staffPosition is invalid');
   }
   if (!isNoteLetter(raw.userAnswer)) errors.push('result.userAnswer is invalid');
+  if (
+    raw.userAnswerOctave !== undefined &&
+    raw.userAnswerOctave !== null &&
+    !isIntegerInRange(raw.userAnswerOctave, 0, 9)
+  ) {
+    errors.push('result.userAnswerOctave is invalid');
+  }
   if (typeof raw.isCorrect !== 'boolean') errors.push('result.isCorrect must be a boolean');
   if (!isFiniteNumber(raw.responseTimeMs) || raw.responseTimeMs < 0) {
     errors.push('result.responseTimeMs is invalid');

@@ -4,11 +4,11 @@ import {
   createQuestionGenerator,
   isAnswerCorrect,
   isSessionComplete,
-  parseAnswer,
+  parseNoteAnswer,
   summarizeResults,
   type QuestionResult,
 } from '../src/domain/exercise';
-import { staffPositionOf } from '../src/domain/notes';
+import { staffPositionOf, type Note } from '../src/domain/notes';
 
 function seededRng(seed: number): () => number {
   let state = seed;
@@ -106,6 +106,21 @@ describe('question generation', () => {
     }
   });
 
+  it('offers six unique choices including the correct note', () => {
+    const generator = createQuestionGenerator(
+      { ...DEFAULT_EXERCISE_CONFIG, clefMode: 'both' },
+      seededRng(7),
+    );
+
+    for (let index = 0; index < 30; index += 1) {
+      const question = generator.next();
+      const keys = question.choices.map((note) => `${note.letter}${note.octave}`);
+      expect(question.choices).toHaveLength(6);
+      expect(new Set(keys).size).toBe(6);
+      expect(keys).toContain(`${question.note.letter}${question.note.octave}`);
+    }
+  });
+
   it('throws when no valid notes can be generated', () => {
     expect(() =>
       createQuestionGenerator({
@@ -117,25 +132,36 @@ describe('question generation', () => {
 });
 
 describe('answer parsing and validation', () => {
-  it('accepts single A-G letters case-insensitively', () => {
-    expect(parseAnswer('a')).toBe('A');
-    expect(parseAnswer(' g ')).toBe('G');
-    expect(parseAnswer('C')).toBe('C');
+  it('accepts note names with octaves case-insensitively', () => {
+    expect(parseNoteAnswer('a4')).toEqual({ letter: 'A', octave: 4 });
+    expect(parseNoteAnswer(' g2 ')).toEqual({ letter: 'G', octave: 2 });
+    expect(parseNoteAnswer('C5')).toEqual({ letter: 'C', octave: 5 });
   });
 
-  it('rejects unrelated input', () => {
-    expect(parseAnswer('')).toBeNull();
-    expect(parseAnswer('H')).toBeNull();
-    expect(parseAnswer('C4')).toBeNull();
-    expect(parseAnswer('AB')).toBeNull();
+  it('rejects input without a valid octave', () => {
+    expect(parseNoteAnswer('')).toBeNull();
+    expect(parseNoteAnswer('A')).toBeNull();
+    expect(parseNoteAnswer('H4')).toBeNull();
+    expect(parseNoteAnswer('C10')).toBeNull();
+    expect(parseNoteAnswer('AB')).toBeNull();
   });
 
-  it('checks the answer letter, not the octave', () => {
+  it('checks both the note letter and the octave', () => {
     const generator = createQuestionGenerator(DEFAULT_EXERCISE_CONFIG, seededRng(6));
     const question = generator.next();
-    expect(isAnswerCorrect(question, question.note.letter)).toBe(true);
-    const wrong = question.note.letter === 'A' ? 'B' : 'A';
-    expect(isAnswerCorrect(question, wrong)).toBe(false);
+
+    expect(isAnswerCorrect(question, question.note)).toBe(true);
+    expect(
+      isAnswerCorrect(question, {
+        letter: question.note.letter,
+        octave: question.note.octave + 1,
+      }),
+    ).toBe(false);
+    const wrongLetter: Note = {
+      letter: question.note.letter === 'A' ? 'B' : 'A',
+      octave: question.note.octave,
+    };
+    expect(isAnswerCorrect(question, wrongLetter)).toBe(false);
   });
 });
 
@@ -146,8 +172,12 @@ describe('session scoring', () => {
       clef: 'treble',
       note: { letter: 'C', octave: 4 },
       staffPosition: -2,
+      choices: [
+        { letter: 'C', octave: 4 },
+        { letter: 'D', octave: 4 },
+      ],
     },
-    userAnswer: isCorrect ? 'C' : 'D',
+    userAnswer: { letter: isCorrect ? 'C' : 'D', octave: 4 },
     isCorrect,
     responseTimeMs,
     answeredAt: new Date().toISOString(),

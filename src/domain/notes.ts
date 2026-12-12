@@ -75,6 +75,10 @@ export function formatNote(note: Note): string {
   return `${note.letter}${note.octave}`;
 }
 
+export function notesEqual(a: Note, b: Note): boolean {
+  return a.letter === b.letter && a.octave === b.octave;
+}
+
 export function formatStaffPosition(position: number, clef: Clef): string {
   return formatNote(noteAtStaffPosition(position, clef));
 }

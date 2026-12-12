@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { playPianoNote } from '../src/ui/sound';
+import { getPianoSampleUrl, playPianoNote } from '../src/ui/sound';
 
 class FakeParam {
   setValueAtTime = vi.fn();
@@ -62,11 +62,27 @@ afterEach(() => {
   FakeAudioContext.oscillators = [];
 });
 
+describe('piano samples', () => {
+  it('maps every natural note in the app range to a recorded take', () => {
+    for (let octave = 2; octave <= 6; octave += 1) {
+      for (const letter of ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const) {
+        const url = getPianoSampleUrl({ letter, octave }, 0);
+        expect(url).toContain('audio/piano-keys-long-reverb/');
+        expect(url).toMatch(new RegExp(`${letter.toLowerCase()}${octave}\\.ogg$`));
+      }
+    }
+  });
+
+  it('returns null for notes without a sample', () => {
+    expect(getPianoSampleUrl({ letter: 'C', octave: 9 })).toBeNull();
+  });
+});
+
 describe('piano playback', () => {
   it('creates an oscillator stack tuned to the note', () => {
     (window as unknown as { AudioContext: unknown }).AudioContext = FakeAudioContext;
 
-    playPianoNote({ letter: 'A', octave: 4 });
+    playPianoNote({ letter: 'A', octave: 4 }, 'synth');
 
     expect(FakeAudioContext.instances).toHaveLength(1);
     expect(FakeAudioContext.oscillators).toHaveLength(4);
@@ -84,6 +100,6 @@ describe('piano playback', () => {
   });
 
   it('does nothing when Web Audio is unavailable', () => {
-    expect(() => playPianoNote({ letter: 'C', octave: 4 })).not.toThrow();
+    expect(() => playPianoNote({ letter: 'C', octave: 4 }, 'synth')).not.toThrow();
   });
 });

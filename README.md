@@ -40,6 +40,7 @@ Other scripts:
 npm test           # unit + integration tests
 npm run typecheck  # tsc --noEmit
 npm run icons      # regenerate PWA icons in public/icons
+npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack
 ```
 
 > Service workers are intentionally disabled in `npm run dev`. PWA installation and offline
@@ -207,8 +208,6 @@ settings, light/dark themes, and offline reload.
 
 ## Known limitations / deferred P1–P2
 
-- No octave identification in the answer (MVP answers are letters only; octave is stored for
-  analysis).
 - No timed/speed-training mode or speed score.
 - No progress trend charts (recent sessions and per-note tables are shown instead).
 - No explicit low/middle/high region chips; the custom lowest/highest note selectors cover the same
