@@ -276,3 +276,7 @@ settings, light/dark themes, and offline reload.
   for accidentals (the sample pack has no accidentals).
 
 See `IMPLEMENTATION_REPORT.md` for the requirement-by-requirement summary.
+
+## License
+
+Released under the [MIT License](LICENSE).

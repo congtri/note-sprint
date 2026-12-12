@@ -4,6 +4,7 @@
   "version": "1.2.0",
   "type": "module",
   "description": "Offline-first Music Note Trainer PWA",
+  "license": "MIT",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
