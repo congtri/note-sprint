@@ -71,7 +71,6 @@ export function SettingsPage({
     clefMode: settings.defaultClef,
     noteRange: settings.defaultNoteRange,
     questionCount: settings.defaultQuestionCount,
-    answerMode: settings.defaultAnswerMode,
     timeLimitSec: settings.defaultTimeLimitSec,
     sessionMode: settings.defaultSessionMode,
     sessionDurationSec: settings.defaultSessionDurationSec,
@@ -85,7 +84,6 @@ export function SettingsPage({
     if (patch.clefMode) update.defaultClef = patch.clefMode;
     if (patch.noteRange) update.defaultNoteRange = patch.noteRange;
     if (patch.questionCount) update.defaultQuestionCount = patch.questionCount;
-    if (patch.answerMode) update.defaultAnswerMode = patch.answerMode;
     if (patch.timeLimitSec !== undefined) update.defaultTimeLimitSec = patch.timeLimitSec;
     if (patch.sessionMode) update.defaultSessionMode = patch.sessionMode;
     if (patch.sessionDurationSec) update.defaultSessionDurationSec = patch.sessionDurationSec;
@@ -179,7 +177,7 @@ export function SettingsPage({
   };
 
   return (
-    <section className="page">
+    <section className="page settings-page">
       <header className="page-heading">
         <h1>{t('settings.title')}</h1>
         <p>{t('settings.subtitle')}</p>
@@ -201,52 +199,6 @@ export function SettingsPage({
           </ul>
         </div>
       )}
-
-      <div className="card">
-        <div className="card-heading">
-          <h2>{t('settings.defaultsTitle')}</h2>
-          <p>{t('settings.defaultsDesc')}</p>
-        </div>
-        <ExerciseConfigFields
-          value={defaultsValue}
-          onChange={handleDefaultsChange}
-          idPrefix="settings"
-        />
-
-        <fieldset className="field defaults-extra">
-          <legend>{t('settings.dailyGoal')}</legend>
-          <div className="segmented">
-            {DAILY_GOAL_OPTIONS.map((goal) => (
-              <label
-                key={goal}
-                className={`segment ${settings.dailyGoalQuestions === goal ? 'is-active' : ''}`}
-              >
-                <input
-                  type="radio"
-                  name="daily-goal"
-                  value={goal}
-                  checked={settings.dailyGoalQuestions === goal}
-                  onChange={() => void onUpdateSettings({ dailyGoalQuestions: goal })}
-                />
-                <span>{goal === 0 ? t('dailyGoal.off') : String(goal)}</span>
-              </label>
-            ))}
-          </div>
-          <p className="field-hint">{t('settings.dailyGoalHint')}</p>
-        </fieldset>
-
-        <label className="toggle-row">
-          <span>
-            <strong>{t('settings.autoAdvance')}</strong>
-            <span className="toggle-hint">{t('settings.autoAdvanceHint')}</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={settings.autoAdvance}
-            onChange={(event) => void onUpdateSettings({ autoAdvance: event.target.checked })}
-          />
-        </label>
-      </div>
 
       <div className="card">
         <div className="card-heading">
@@ -326,6 +278,52 @@ export function SettingsPage({
             type="checkbox"
             checked={settings.reduceMotion}
             onChange={(event) => void onUpdateSettings({ reduceMotion: event.target.checked })}
+          />
+        </label>
+      </div>
+
+      <div className="card">
+        <div className="card-heading">
+          <h2>{t('settings.defaultsTitle')}</h2>
+          <p>{t('settings.defaultsDesc')}</p>
+        </div>
+        <ExerciseConfigFields
+          value={defaultsValue}
+          onChange={handleDefaultsChange}
+          idPrefix="settings"
+        />
+
+        <fieldset className="field defaults-extra">
+          <legend>{t('settings.dailyGoal')}</legend>
+          <div className="segmented">
+            {DAILY_GOAL_OPTIONS.map((goal) => (
+              <label
+                key={goal}
+                className={`segment ${settings.dailyGoalQuestions === goal ? 'is-active' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="daily-goal"
+                  value={goal}
+                  checked={settings.dailyGoalQuestions === goal}
+                  onChange={() => void onUpdateSettings({ dailyGoalQuestions: goal })}
+                />
+                <span>{goal === 0 ? t('dailyGoal.off') : String(goal)}</span>
+              </label>
+            ))}
+          </div>
+          <p className="field-hint">{t('settings.dailyGoalHint')}</p>
+        </fieldset>
+
+        <label className="toggle-row">
+          <span>
+            <strong>{t('settings.autoAdvance')}</strong>
+            <span className="toggle-hint">{t('settings.autoAdvanceHint')}</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={settings.autoAdvance}
+            onChange={(event) => void onUpdateSettings({ autoAdvance: event.target.checked })}
           />
         </label>
       </div>

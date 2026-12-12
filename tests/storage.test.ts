@@ -59,7 +59,7 @@ describe('settings persistence', () => {
     const settings = await getSettings();
     expect(settings.defaultClef).toBe('treble');
     expect(settings.theme).toBe('system');
-    expect(settings.language).toBe('en');
+    expect(settings.language).toBe('vi');
     expect(settings.noteSound).toBe('piano');
   });
 

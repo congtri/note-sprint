@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createId, type ExerciseConfig } from '../../domain/exercise';
-import { formatNote, notesEqual, transposeNote, type Note, type NoteLetter } from '../../domain/notes';
+import { formatNote, notesEqual, transposeNote, type Note } from '../../domain/notes';
 import {
   calculateDailySummary,
   calculateDailyTrend,
@@ -31,11 +31,7 @@ import { usePracticeSession } from '../hooks/usePracticeSession';
 import { noteLabel, keySignatureLabel, transpositionLabel } from '../noteLabels';
 import { playFeedbackSound, playPianoNote } from '../sound';
 
-const LETTERS: readonly NoteLetter[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
-const OCTAVES: readonly number[] = [1, 2, 3, 4, 5, 6, 7, 8];
-
 type PracticeMode = 'reading' | 'listening' | 'melody' | 'pitch';
-type ReadingAnswerMode = 'multiple-choice' | 'keyboard';
 
 interface PracticeModeOption {
   id: PracticeMode;
@@ -195,7 +191,8 @@ export function PracticePage({
       clefMode: settings.defaultClef,
       noteRange: { ...settings.defaultNoteRange },
       questionCount: settings.defaultQuestionCount,
-      answerMode: settings.defaultAnswerMode,
+      answerMode:
+        settings.defaultAnswerMode === 'listening' ? 'listening' : 'multiple-choice',
       timeLimitSec: settings.defaultTimeLimitSec,
       sessionMode: settings.defaultSessionMode,
       sessionDurationSec: settings.defaultSessionDurationSec,
@@ -224,12 +221,8 @@ export function PracticePage({
   const [practiceMode, setPracticeMode] = useState<PracticeMode>(
     baseConfig.answerMode === 'listening' ? 'listening' : 'reading',
   );
-  const lastReadingAnswerMode = useRef<ReadingAnswerMode>(
-    baseConfig.answerMode === 'keyboard' ? 'keyboard' : 'multiple-choice',
-  );
   const [startError, setStartError] = useState<string | null>(null);
   const [confirmQuit, setConfirmQuit] = useState(false);
-  const [answerInput, setAnswerInput] = useState('');
   const [presetName, setPresetName] = useState('');
   const [resumeSnapshot, setResumeSnapshot] = useState<ActiveSessionSnapshot | null>(null);
   const [worksheetOpen, setWorksheetOpen] = useState(false);
@@ -237,7 +230,6 @@ export function PracticePage({
   const [melodyActive, setMelodyActive] = useState(false);
   const [melodyRunning, setMelodyRunning] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const answerInputRef = useRef<HTMLInputElement>(null);
 
   const { t, tp } = useI18n();
   const session = usePracticeSession(onSaveSession);
@@ -290,19 +282,8 @@ export function PracticePage({
 
   useEffect(() => {
     setDraft({ ...baseConfig, targets: focusTargets ?? undefined });
-    if (baseConfig.answerMode === 'listening') {
-      setPracticeMode('listening');
-    } else {
-      lastReadingAnswerMode.current = baseConfig.answerMode;
-      setPracticeMode('reading');
-    }
+    setPracticeMode(baseConfig.answerMode === 'listening' ? 'listening' : 'reading');
   }, [baseConfig, focusTargets]);
-
-  useEffect(() => {
-    setAnswerInput('');
-    if (phase !== 'active') return;
-    answerInputRef.current?.focus();
-  }, [phase, question?.id]);
 
   const daily = useMemo(
     () => calculateDailySummary(sessions, results),
@@ -400,22 +381,15 @@ export function PracticePage({
 
   const updateDraft = (patch: Partial<ExerciseConfig>) => {
     setDraft((previous) => ({ ...previous, ...patch, targets: undefined }));
-    if (patch.answerMode && patch.answerMode !== 'listening') {
-      lastReadingAnswerMode.current = patch.answerMode;
-      setPracticeMode('reading');
-    }
     setStartError(null);
   };
 
   const selectMode = (mode: PracticeMode) => {
     setPracticeMode(mode);
-    if (mode === 'reading') {
-      setDraft((previous) => ({
-        ...previous,
-        answerMode: lastReadingAnswerMode.current,
-      }));
-    } else if (mode === 'listening') {
+    if (mode === 'listening') {
       setDraft((previous) => ({ ...previous, answerMode: 'listening' }));
+    } else if (mode === 'reading') {
+      setDraft((previous) => ({ ...previous, answerMode: 'multiple-choice' }));
     }
     setStartError(null);
   };
@@ -425,7 +399,7 @@ export function PracticePage({
       clefMode: draft.clefMode,
       noteRange: { ...draft.noteRange },
       questionCount: draft.questionCount,
-      answerMode: draft.answerMode,
+      answerMode: practiceMode === 'listening' ? 'listening' : 'multiple-choice',
       timeLimitSec: draft.timeLimitSec,
       sessionMode: draft.sessionMode,
       sessionDurationSec: draft.sessionDurationSec,
@@ -478,7 +452,7 @@ export function PracticePage({
       clefMode: draft.clefMode,
       noteRange: { ...draft.noteRange },
       questionCount: draft.questionCount,
-      answerMode: draft.answerMode,
+      answerMode: practiceMode === 'listening' ? 'listening' : 'multiple-choice',
       timeLimitSec: draft.timeLimitSec,
       sessionMode: draft.sessionMode,
       sessionDurationSec: draft.sessionDurationSec,
@@ -493,12 +467,13 @@ export function PracticePage({
   };
 
   const applyPreset = (preset: PracticePreset) => {
+    const isListening = preset.answerMode === 'listening';
     setDraft((previous) => ({
       ...previous,
       clefMode: preset.clefMode,
       noteRange: { ...preset.noteRange },
       questionCount: preset.questionCount,
-      answerMode: preset.answerMode,
+      answerMode: isListening ? 'listening' : 'multiple-choice',
       timeLimitSec: preset.timeLimitSec,
       sessionMode: preset.sessionMode,
       sessionDurationSec: preset.sessionDurationSec,
@@ -507,12 +482,7 @@ export function PracticePage({
       transposition: preset.transposition,
       targets: undefined,
     }));
-    if (preset.answerMode === 'listening') {
-      setPracticeMode('listening');
-    } else {
-      lastReadingAnswerMode.current = preset.answerMode;
-      setPracticeMode('reading');
-    }
+    setPracticeMode(isListening ? 'listening' : 'reading');
     setStartError(null);
     onClearFocus();
   };
@@ -524,13 +494,13 @@ export function PracticePage({
   };
 
   const handleBackToSetup = () => {
-    setDraft({ ...session.config, targets: undefined });
-    if (session.config.answerMode === 'listening') {
-      setPracticeMode('listening');
-    } else {
-      lastReadingAnswerMode.current = session.config.answerMode;
-      setPracticeMode('reading');
-    }
+    const isListening = session.config.answerMode === 'listening';
+    setDraft({
+      ...session.config,
+      answerMode: isListening ? 'listening' : 'multiple-choice',
+      targets: undefined,
+    });
+    setPracticeMode(isListening ? 'listening' : 'reading');
     session.discard();
     onClearFocus();
     setResumeSnapshot(null);
@@ -561,14 +531,24 @@ export function PracticePage({
 
   const handleResume = () => {
     if (!resumeSnapshot) return;
-    const questionAfterResume = session.resume(resumeSnapshot);
+    const snapshot: ActiveSessionSnapshot = {
+      ...resumeSnapshot,
+      config: {
+        ...resumeSnapshot.config,
+        answerMode:
+          resumeSnapshot.config.answerMode === 'listening'
+            ? 'listening'
+            : 'multiple-choice',
+      },
+    };
+    const questionAfterResume = session.resume(snapshot);
     if (
       questionAfterResume &&
-      resumeSnapshot.feedback === null &&
-      resumeSnapshot.config.answerMode === 'listening'
+      snapshot.feedback === null &&
+      snapshot.config.answerMode === 'listening'
     ) {
       playPianoNote(
-        transposeNote(questionAfterResume.note, resumeSnapshot.config.transposition),
+        transposeNote(questionAfterResume.note, snapshot.config.transposition),
         settings.noteSound,
       );
     }
@@ -782,121 +762,29 @@ export function PracticePage({
             {!isListening && <span className="keyboard-hint">A4</span>}
           </h2>
 
-          {config.answerMode === 'multiple-choice' || isListening ? (
-            <>
-              <p className="field-hint">{t('session.answerExample')}</p>
-              <div
-                className="answer-grid answer-grid-choice"
-                role="group"
-                aria-label={t('session.answerChoices')}
-              >
-                {question.choices.map((choice) => {
-                  const choiceKey = formatNote(choice);
-                  const choiceLabel = label(choice);
-                  return (
-                    <button
-                      key={choiceKey}
-                      type="button"
-                      className={answerButtonClass(choice)}
-                      onClick={() => handleAnswer(choice)}
-                      disabled={feedback !== null}
-                      aria-label={t('session.answerOption', { letter: choiceLabel })}
-                    >
-                      {choiceLabel}
-                    </button>
-                  );
-                })}
-              </div>
-            </>
-          ) : (
-            <div className="keyboard-answer">
-              <label className="answer-input-field" htmlFor="note-letter-input">
-                <span>{t('session.noteLetterLabel')}</span>
-                <input
-                  id="note-letter-input"
-                  ref={answerInputRef}
-                  className="letter-input letter-input-wide"
-                  type="text"
-                  inputMode="text"
-                  autoComplete="off"
-                  autoCapitalize="characters"
-                  spellCheck={false}
-                  maxLength={3}
-                  placeholder="C#4"
+          <p className="field-hint">{t('session.answerExample')}</p>
+          <div
+            className="answer-grid answer-grid-choice"
+            role="group"
+            aria-label={t('session.answerChoices')}
+          >
+            {question.choices.map((choice) => {
+              const choiceKey = formatNote(choice);
+              const choiceLabel = label(choice);
+              return (
+                <button
+                  key={choiceKey}
+                  type="button"
+                  className={answerButtonClass(choice)}
+                  onClick={() => handleAnswer(choice)}
                   disabled={feedback !== null}
-                  value={answerInput}
-                  onChange={(event) => {
-                    const raw = event.target.value
-                      .replace(/[^A-Ga-g#b0-9]/g, '')
-                      .slice(0, 3);
-                    const value =
-                      raw.length > 0
-                        ? raw[0]!.toUpperCase() + raw.slice(1).toLowerCase()
-                        : '';
-                    setAnswerInput(value);
-                    if (/^[A-G][#b]?[0-9]$/.test(value)) {
-                      handleAnswer(value);
-                      setAnswerInput('');
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter') return;
-                    const answer = session.submitAnswer(answerInput);
-                    if (answer) {
-                      event.preventDefault();
-                      playFeedbackSound(answer.isCorrect, settings.soundEnabled);
-                      setAnswerInput('');
-                    }
-                  }}
-                />
-              </label>
-              <p className="field-hint centered">{t('session.answerExample')}</p>
-              <span className="keypad-label">1 · {t('session.letterGroup')}</span>
-              <div
-                className="answer-grid answer-grid-compact"
-                role="group"
-                aria-label={t('session.letterGroup')}
-              >
-                {LETTERS.map((letter) => (
-                  <button
-                    key={letter}
-                    type="button"
-                    className="answer-button answer-button-compact"
-                    onClick={() => {
-                      setAnswerInput(letter);
-                      answerInputRef.current?.focus();
-                    }}
-                    disabled={feedback !== null}
-                    aria-label={t('session.letterOption', { letter })}
-                  >
-                    {letter}
-                  </button>
-                ))}
-              </div>
-              <span className="keypad-label">2 · {t('session.octaveGroup')}</span>
-              <div
-                className="answer-grid answer-grid-compact answer-grid-octave"
-                role="group"
-                aria-label={t('session.octaveGroup')}
-              >
-                {OCTAVES.map((octave) => (
-                  <button
-                    key={octave}
-                    type="button"
-                    className="answer-button answer-button-compact"
-                    onClick={() => {
-                      handleAnswer(`${answerInput}${octave}`);
-                      setAnswerInput('');
-                    }}
-                    disabled={feedback !== null || !/^[A-G]$/.test(answerInput)}
-                    aria-label={t('session.octaveOption', { octave })}
-                  >
-                    {octave}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+                  aria-label={t('session.answerOption', { letter: choiceLabel })}
+                >
+                  {choiceLabel}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         <div className="feedback-slot" aria-live="polite" aria-atomic="true">
@@ -997,11 +885,9 @@ export function PracticePage({
               <dd>
                 {isTimeAttack
                   ? t('summary.timeAttackMode', { seconds: config.sessionDurationSec })
-                  : config.answerMode === 'keyboard'
-                    ? t('answerMode.keyboard')
-                    : config.answerMode === 'listening'
-                      ? t('answerMode.listening')
-                      : t('answerMode.multipleChoice')}
+                  : config.answerMode === 'listening'
+                    ? t('answerMode.listening')
+                    : t('answerMode.multipleChoice')}
               </dd>
             </div>
             {isTimeAttack && (
@@ -1326,11 +1212,6 @@ export function PracticePage({
           value={draft}
           onChange={updateDraft}
           idPrefix="practice"
-          answerModes={
-            practiceMode === 'reading'
-              ? (['multiple-choice', 'keyboard'] as const)
-              : []
-          }
         />
 
         <div className="settings-tools">

@@ -2153,6 +2153,50 @@ svg {
   font-size: 14px;
 }
 
+/* Settings controls share one 44px target and never break labels mid-word. */
+.settings-page .btn,
+.settings-page .chip,
+.settings-page .segment span,
+.settings-page select {
+  min-height: 44px;
+}
+
+.settings-page .btn,
+.settings-page .chip,
+.settings-page .segment span {
+  white-space: nowrap;
+}
+
+.settings-page .btn {
+  height: 44px;
+}
+
+.settings-page .chip {
+  display: inline-flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0;
+}
+
+.settings-page .segment {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: max-content;
+}
+
+.settings-page .segment span {
+  display: flex;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding-block: 0;
+}
+
+.settings-page select {
+  height: 44px;
+}
+
 .weak-banner {
   display: flex;
   align-items: center;
@@ -2503,31 +2547,87 @@ svg {
   height: auto;
 }
 
-.melody-input-label {
+.melody-selection {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  margin-top: 14px;
+  gap: 8px;
+}
+
+.melody-selection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.melody-selection-label {
   font-size: 13px;
   font-weight: 600;
 }
 
-.melody-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid var(--control-border);
-  border-radius: 12px;
-  background: var(--glass-control-bg);
-  color: var(--color-text);
-  font: inherit;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
+.melody-selection-count {
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
-.melody-input:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+.melody-selection-list {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 1px dashed var(--control-border);
+  border-radius: 14px;
+  background: var(--glass-control-bg);
+}
+
+.melody-selection-empty {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.melody-selection-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-size: 14px;
+}
+
+.melody-selection-item.is-correct {
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.melody-selection-item.is-wrong {
+  background: var(--color-error-soft);
+  color: var(--color-error-text);
+}
+
+.melody-selection-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.melody-note-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.melody-note-pool .chip {
+  white-space: nowrap;
+}
+
+.melody-note-pool .chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
 }
 
 .melody-feedback {
@@ -2821,6 +2921,18 @@ svg {
    Responsive
    ========================================================================== */
 
+/* Installed/PWA windows already show the app name in the title bar or the
+   home-screen icon, so the in-app brand header is redundant. */
+@media (display-mode: standalone) {
+  .brand {
+    display: none;
+  }
+
+  .app-header-inner {
+    justify-content: flex-end;
+  }
+}
+
 @media (max-width: 760px) {
   :root {
     --mobile-nav-bottom: 10px;
@@ -2828,9 +2940,23 @@ svg {
     --mobile-nav-clearance: 75px;
   }
 
+  /* The top bar only holds the app name on mobile; navigation moves to the
+     bottom dock, so remove the header chrome instead of leaving an empty
+     glass strip. The nav stays fixed and visible. */
+  .app-header {
+    border-bottom: 0;
+  }
+
+  .app-header::before {
+    display: none;
+  }
+
   .app-header-inner {
-    padding: 12px 16px;
-    padding-top: calc(12px + env(safe-area-inset-top));
+    padding: 0;
+  }
+
+  .brand {
+    display: none;
   }
 
   .app-nav {
@@ -2885,7 +3011,7 @@ svg {
   }
 
   .app-main {
-    padding: 24px 16px calc(96px + env(safe-area-inset-bottom));
+    padding: calc(24px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
   }
 
   .page {

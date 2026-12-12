@@ -7,7 +7,7 @@ export const SETTINGS_ID = 'settings' as const;
 export function createDefaultSettings(now: string = new Date().toISOString()): AppSettings {
   return {
     id: SETTINGS_ID,
-    language: 'en',
+    language: 'vi',
     theme: 'system',
     noteSound: 'piano',
     noteNaming: 'letter',

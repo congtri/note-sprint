@@ -86,7 +86,7 @@ describe('import validation', () => {
     const { language: _language, ...legacySettings } = bundle.settings;
     const result = validateImportBundle({ ...bundle, settings: legacySettings });
     expect(result.ok).toBe(true);
-    expect(result.bundle?.settings.language).toBe('en');
+    expect(result.bundle?.settings.language).toBe('vi');
   });
 
   it('accepts older exports without a note sound preference', () => {
@@ -300,7 +300,7 @@ describe('import validation', () => {
 describe('lenient stored settings parsing', () => {
   it('falls back to defaults for malformed records', () => {
     const settings = parseSettings({ theme: 'broken', soundEnabled: 'yes' });
-    expect(settings.language).toBe('en');
+    expect(settings.language).toBe('vi');
     expect(settings.theme).toBe('system');
     expect(settings.soundEnabled).toBe(false);
     expect(settings.id).toBe('settings');

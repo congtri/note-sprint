@@ -355,7 +355,7 @@ export function validateSettings(raw: unknown): string[] {
   const errors: string[] = [];
   if (!isRecord(raw)) return ['settings must be an object'];
   if (raw.id !== 'settings') errors.push('settings.id must be "settings"');
-  // Older exports predate the language field; accept them as English.
+  // Older exports predate the language field; accept them as the default.
   if (raw.language !== undefined && !isLanguage(raw.language)) {
     errors.push('settings.language is invalid');
   }

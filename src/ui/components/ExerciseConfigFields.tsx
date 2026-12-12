@@ -1,12 +1,10 @@
 import {
   ACCIDENTAL_MODES,
-  ANSWER_MODES,
   QUESTION_COUNT_OPTIONS,
   SESSION_DURATION_OPTIONS,
   SESSION_MODES,
   TIME_LIMIT_OPTIONS,
   type AccidentalMode,
-  type AnswerMode,
   type QuestionCount,
   type SessionDurationSec,
   type SessionMode,
@@ -37,7 +35,6 @@ export interface ConfigFieldsValue {
   clefMode: ClefMode;
   noteRange: NoteRange;
   questionCount: QuestionCount;
-  answerMode: AnswerMode;
   timeLimitSec: TimeLimitSec;
   sessionMode: SessionMode;
   sessionDurationSec: SessionDurationSec;
@@ -50,8 +47,6 @@ interface ExerciseConfigFieldsProps {
   value: ConfigFieldsValue;
   onChange: (patch: Partial<ConfigFieldsValue>) => void;
   idPrefix?: string;
-  /** Restrict the answer-mode choices, e.g. when ear training is its own mode. */
-  answerModes?: readonly AnswerMode[];
 }
 
 const CLEF_OPTIONS: readonly ClefMode[] = ['treble', 'bass', 'both'];
@@ -64,12 +59,6 @@ const CLEF_KEYS: Record<ClefMode, MessageKey> = {
   treble: 'clef.treble',
   bass: 'clef.bass',
   both: 'clef.both',
-};
-
-const ANSWER_MODE_KEYS: Record<AnswerMode, MessageKey> = {
-  'multiple-choice': 'answerMode.multipleChoice',
-  keyboard: 'answerMode.keyboard',
-  listening: 'answerMode.listening',
 };
 
 const SESSION_MODE_KEYS: Record<SessionMode, MessageKey> = {
@@ -123,7 +112,6 @@ export function ExerciseConfigFields({
   value,
   onChange,
   idPrefix = 'config',
-  answerModes = ANSWER_MODES,
 }: ExerciseConfigFieldsProps) {
   const { t } = useI18n();
   const activePreset = rangePresetId(value.noteRange);
@@ -356,36 +344,6 @@ export function ExerciseConfigFields({
               </label>
             ))}
           </div>
-        </fieldset>
-      )}
-
-      {answerModes.length > 0 && (
-        <fieldset className="field">
-          <legend>{t('practice.answerMode')}</legend>
-          <div className="segmented">
-            {answerModes.map((mode) => (
-              <label
-                key={mode}
-                className={`segment ${value.answerMode === mode ? 'is-active' : ''}`}
-              >
-                <input
-                  type="radio"
-                  name={`${idPrefix}-mode`}
-                  value={mode}
-                  checked={value.answerMode === mode}
-                  onChange={() => onChange({ answerMode: mode })}
-                />
-                <span>{t(ANSWER_MODE_KEYS[mode])}</span>
-              </label>
-            ))}
-          </div>
-          <p className="field-hint">
-            {value.answerMode === 'keyboard'
-              ? t('practice.modeHintKeyboard')
-              : value.answerMode === 'listening'
-                ? t('practice.modeHintListening')
-                : t('practice.modeHintMultipleChoice')}
-          </p>
         </fieldset>
       )}
 

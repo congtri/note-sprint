@@ -17,9 +17,9 @@ export interface I18nValue {
 }
 
 const I18nContext = createContext<I18nValue>({
-  language: 'en',
-  t: (key, vars) => translate('en', key, vars),
-  tp: (baseKey, count, vars) => translatePlural('en', baseKey, count, vars),
+  language: 'vi',
+  t: (key, vars) => translate('vi', key, vars),
+  tp: (baseKey, count, vars) => translatePlural('vi', baseKey, count, vars),
 });
 
 export function I18nProvider({

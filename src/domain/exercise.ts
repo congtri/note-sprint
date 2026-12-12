@@ -351,6 +351,43 @@ export function createNoteSequence(
   };
 }
 
+/**
+ * Notes the learner can pick from when answering a single-clef sequence.
+ * Mirrors the pool used by createNoteSequence so every shown note is available.
+ */
+export function buildSequenceChoiceNotes(
+  config: ExerciseConfig,
+  clef: Clef,
+): Note[] {
+  const notes: Note[] = [];
+  const seen = new Set<string>();
+
+  const add = (note: Note) => {
+    const key = noteKey(note);
+    if (seen.has(key)) return;
+    seen.add(key);
+    notes.push(note);
+  };
+
+  for (const staffPosition of positionsInRange(config.noteRange)) {
+    const base = noteAtStaffPosition(staffPosition, clef);
+    if (config.keySignature !== 'C') {
+      add(
+        applyAccidental(
+          base,
+          keySignatureAccidental(config.keySignature, base.letter),
+        ),
+      );
+      continue;
+    }
+    for (const accidental of accidentalsForMode(config.accidentalMode)) {
+      add(applyAccidental(base, accidental));
+    }
+  }
+
+  return notes;
+}
+
 /** Parses whitespace-separated answers into a fixed-length slot list. */
 export function parseNoteSequence(
   raw: string,

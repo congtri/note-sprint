@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildSequenceChoiceNotes,
   createNoteSequence,
-  parseNoteSequence,
   type ExerciseConfig,
   type NoteSequence,
 } from '../../domain/exercise';
@@ -60,7 +60,7 @@ export function MelodyReading({
   const [sequence, setSequence] = useState<NoteSequence>(() =>
     createNoteSequence(config, SEQUENCE_LENGTH),
   );
-  const [input, setInput] = useState('');
+  const [selection, setSelection] = useState<Note[]>([]);
   const [checked, setChecked] = useState<CheckedNote[] | null>(null);
   const [timedOut, setTimedOut] = useState(false);
   const [results, setResults] = useState<MelodyResult[]>([]);
@@ -78,8 +78,12 @@ export function MelodyReading({
     isTimeAttack ? Date.now() + config.sessionDurationSec * 1000 : null,
   );
   const sequenceShownAtRef = useRef(Date.now());
-  const inputRef = useRef<HTMLInputElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
+
+  const availableNotes = useMemo(
+    () => buildSequenceChoiceNotes(config, sequence.clef),
+    [config, sequence.clef],
+  );
 
   const clearPlaybackTimers = useCallback(() => {
     for (const timer of playbackTimersRef.current) window.clearTimeout(timer);
@@ -97,14 +101,16 @@ export function MelodyReading({
   }, [onRunningChange]);
 
   useEffect(() => {
-    if (phase !== 'active' || checked) return;
-    inputRef.current?.focus();
-  }, [phase, sequence, checked]);
-
-  useEffect(() => {
     if (phase !== 'active' || !checked) return;
     nextButtonRef.current?.focus();
   }, [phase, checked]);
+
+  useEffect(() => {
+    if (phase !== 'active' || checked) return;
+    if (selection.length === sequence.notes.length) {
+      nextButtonRef.current?.focus();
+    }
+  }, [phase, checked, selection.length, sequence.notes.length]);
 
   const finish = useCallback(() => {
     clearPlaybackTimers();
@@ -116,7 +122,7 @@ export function MelodyReading({
   const showSequence = useCallback(() => {
     clearPlaybackTimers();
     setSequence(createNoteSequence(config, SEQUENCE_LENGTH));
-    setInput('');
+    setSelection([]);
     setChecked(null);
     setTimedOut(false);
     setTimeRemainingMs(
@@ -125,11 +131,27 @@ export function MelodyReading({
     sequenceShownAtRef.current = Date.now();
   }, [clearPlaybackTimers, config, isTimeAttack]);
 
+  const handlePick = (note: Note) => {
+    if (phase !== 'active' || checked) return;
+    setSelection((previous) =>
+      previous.length >= sequence.notes.length ? previous : [...previous, note],
+    );
+  };
+
+  const handleUndo = () => {
+    if (checked) return;
+    setSelection((previous) => previous.slice(0, -1));
+  };
+
+  const handleClear = () => {
+    if (checked) return;
+    setSelection([]);
+  };
+
   const handleCheck = useCallback(() => {
     if (phase !== 'active' || checked) return;
-    const answers = parseNoteSequence(input, sequence.notes.length);
     const nextChecked = sequence.notes.map((expected, noteIndex) => {
-      const actual = answers[noteIndex] ?? null;
+      const actual = selection[noteIndex] ?? null;
       return {
         expected,
         actual,
@@ -145,7 +167,7 @@ export function MelodyReading({
       { clef: sequence.clef, checked: nextChecked, allCorrect, timedOut: false },
     ]);
     if (soundEnabled) playFeedbackSound(allCorrect, true);
-  }, [checked, input, phase, sequence, soundEnabled]);
+  }, [checked, phase, selection, sequence, soundEnabled]);
 
   const handleTimeout = useCallback(() => {
     if (phase !== 'active' || checked) return;
@@ -458,32 +480,81 @@ export function MelodyReading({
 
       <div className="melody-answer-area">
         <h2 className="question-heading">{t('melody.title')}</h2>
-        <label className="melody-input-label" htmlFor="melody-sequence-input">
-          <span>{t('melody.answerLabel')}</span>
-          <input
-            id="melody-sequence-input"
-            ref={inputRef}
-            className="melody-input"
-            type="text"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            placeholder={t('melody.answerPlaceholder')}
-            value={input}
-            disabled={checked !== null}
-            onChange={(event) => setInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter') return;
-              event.preventDefault();
-              if (checked) {
-                handleNext();
-              } else {
-                handleCheck();
-              }
-            }}
-          />
-          <span className="field-hint">{t('melody.hint')}</span>
-        </label>
+
+        <div className="melody-selection">
+          <div className="melody-selection-head">
+            <span className="melody-selection-label">{t('melody.answerLabel')}</span>
+            <span className="melody-selection-count">
+              {selection.length} / {sequence.notes.length}
+            </span>
+          </div>
+          <div className="melody-selection-list" aria-live="polite" aria-atomic="true">
+            {selection.length === 0 ? (
+              <span className="melody-selection-empty">{t('melody.emptySelection')}</span>
+            ) : (
+              selection.map((note, noteIndex) => {
+                const result = checked?.[noteIndex];
+                const state = result ? (result.correct ? 'is-correct' : 'is-wrong') : '';
+                return (
+                  <span
+                    key={`${note.letter}${note.accidental ?? ''}${note.octave}-${noteIndex}`}
+                    className={`melody-selection-item ${state}`}
+                  >
+                    <span className="melody-index">{noteIndex + 1}</span>
+                    <strong>{noteLabel(note, noteNaming)}</strong>
+                  </span>
+                );
+              })
+            )}
+          </div>
+          {selection.length > 0 && !checked && (
+            <div className="melody-selection-tools">
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={handleUndo}
+              >
+                {t('melody.undo')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={handleClear}
+              >
+                {t('melody.clearSelection')}
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="melody-note-picker">
+          <span className="melody-selection-label">{t('melody.availableNotes')}</span>
+          <div
+            className="preset-row melody-note-pool"
+            role="group"
+            aria-label={t('melody.availableNotes')}
+          >
+            {availableNotes.map((note) => {
+              const noteKey = `${note.letter}${note.accidental ?? ''}${note.octave}`;
+              const label = noteLabel(note, noteNaming);
+              return (
+                <button
+                  key={noteKey}
+                  type="button"
+                  className="chip"
+                  onClick={() => handlePick(note)}
+                  disabled={
+                    checked !== null || selection.length >= sequence.notes.length
+                  }
+                  aria-label={t('melody.pickNote', { note: label })}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+          <p className="field-hint">{t('melody.selectHint')}</p>
+        </div>
 
         <div className="feedback-slot" aria-live="polite" aria-atomic="true">
           {checked && (
@@ -525,6 +596,7 @@ export function MelodyReading({
             ref={nextButtonRef}
             className="btn btn-primary btn-large"
             onClick={checked ? handleNext : handleCheck}
+            disabled={!checked && selection.length < sequence.notes.length}
           >
             {checked
               ? isLast

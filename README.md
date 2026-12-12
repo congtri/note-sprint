@@ -51,13 +51,12 @@ npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack
 1. Choose an instrument range preset (Piano, Violin, Cello, Flute, Guitar, Voice) or
    set the clef (Treble, Bass, or Both), key signature (30 major/relative-minor
    keys), note range, accidentals (naturals only, sharps, flats, or both),
-   a session type (question set or 30/60/120-second time attack), an answer mode
-   (multiple choice, keyboard, or ear training), and an optional per-question time
-   limit (off/5/10/15/30 seconds). A non-C key signature supplies the accidentals,
-   so the random accidental selector is hidden.
-2. Start practice. Answer with the on-screen buttons, or type a note name such as
-   `A4` or `C#4`; press **Enter** (or click Next) to continue. Running out of time
-   counts the question as wrong.
+   a session type (question set or 30/60/120-second time attack), and an optional
+   per-question time limit (off/5/10/15/30 seconds). A non-C key signature supplies
+   the accidentals, so the random accidental selector is hidden.
+2. Start practice. Every scored drill uses multiple-choice buttons; press **Enter**
+   (or click Next) after answering to continue. Running out of time counts the
+   question as wrong.
 3. Ear training hides the staff, plays the note, and reveals the notation after
    you answer. Tap the listened-note button to hear it again.
 4. Tap/click the staff card (the rendered note) to hear its pitch as a piano
@@ -76,8 +75,9 @@ npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack
    Practice screen offers to resume or discard it.
 10. Use **Pitch check (microphone)** on the setup screen to play or sing a
     displayed note and see whether the detected pitch matches.
-11. Use **Melody reading** to read a three-note sequence from left to right and
-    write the notes in order (pitch only; rhythm is not scored yet).
+11. Use **Melody reading** to read a three-note sequence from left to right, then tap
+    the available note buttons in that order. Undo removes the last pick; the answer
+    is checked note by note (pitch only; rhythm is not scored yet).
 12. For transposing instruments, choose a playback transposition (Bb, Eb, F, A,
     tenor sax). The staff and answers stay written; playback and pitch check use
     concert pitch.
@@ -145,9 +145,10 @@ position/clef pair with VexFlow's own line table, so renderer and domain cannot 
 ## Localization
 
 All interface copy lives in `src/i18n/messages.ts` (English source of truth + Vietnamese
-dictionary). Settings → Language switches instantly and is stored with the other settings as
-`language: "en" | "vi"`; `<html lang>` and the document title follow the selection. Imported
-export files from before this field existed are treated as English.
+dictionary). Vietnamese is the default language for new installs; Settings → Language switches
+instantly and is stored with the other settings as `language: "en" | "vi"`; `<html lang>` and the
+document title follow the selection. Imported export files from before this field existed are
+treated as Vietnamese.
 
 ## Note playback
 
@@ -222,7 +223,7 @@ Covered by automated tests:
 - Accidental modes, key signatures (major + relative minor), accidental display/parsing, and accidental-aware choices
 - Instrument range profile matching and written-to-concert transposition
 - Pitch detection (sine/harmonic tones, silence rejection) and frequency-to-note/cents mapping
-- Three-note melody generation and ordered answer parsing
+- Three-note melody generation, ordered note-picker answers, and picker-pool coverage
 - Answer parsing (A–G with optional sharps/flats), correctness, accuracy, average response time, streaks, completion
 - Progress aggregation, per-note accuracy, weak-note sample thresholds, daily summary, trend, streaks,
   personal bests, review scheduling
@@ -230,12 +231,12 @@ Covered by automated tests:
 - Settings/session persistence, active-session save/resume, reset, export/import replacement
 - Note pitch mapping (MIDI/frequency) and piano oscillator scheduling
 - Language catalogue completeness, interpolation, plural forms
-- UI: configure and finish a 10-question session, note playback tap, keyboard input mode,
+- UI: configure and finish a 10-question session, note playback tap, multiple-choice only,
   duplicate-submit prevention, English ↔ Vietnamese switching and persistence, solfège labels,
   saved presets, printable worksheet, ear training, time attack, resume, reset confirmation
 
 Manual checks performed in a production build at desktop and narrow widths: setup, treble/bass
-rendering, ledger lines, multiple choice and keyboard answering, feedback, summary, progress,
+rendering, ledger lines, multiple choice answering, feedback, summary, progress,
 settings, light/dark themes, and offline reload.
 
 ## Behavior decisions (documented ambiguities)

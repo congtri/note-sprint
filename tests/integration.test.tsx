@@ -9,6 +9,7 @@ import {
   getSettings,
   resetAllData,
   saveSession,
+  saveSettings,
 } from '../src/storage/repository';
 import type { PracticeSession } from '../src/storage/types';
 
@@ -37,6 +38,10 @@ function makeSession(id: string): PracticeSession {
 
 beforeEach(async () => {
   await resetAllData();
+  // UI copy assertions below are English; the Vietnamese default is covered by
+  // the storage/validation suites. Individual tests opt into another language.
+  const settings = await getSettings();
+  await saveSettings({ ...settings, language: 'en' });
 });
 
 async function openPracticeSettings(
@@ -86,20 +91,21 @@ describe('practice flow', () => {
     expect(screen.getByText('Accuracy by note')).toBeInTheDocument();
   });
 
-  it('accepts typed A-G answers in keyboard mode', async () => {
+  it('always uses multiple-choice answers for note reading', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     await openPracticeSettings(user);
-    await user.click(await screen.findByRole('radio', { name: 'Keyboard input' }));
+    expect(
+      screen.queryByRole('radio', { name: 'Keyboard input' }),
+    ).not.toBeInTheDocument();
+
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
 
-    const input = await screen.findByLabelText('Note name and octave, for example A4');
-    await user.type(input, 'a4');
-
     expect(
-      await screen.findByRole('button', { name: /Next question|See summary/ }),
+      await screen.findByRole('group', { name: 'Answer choices' }),
     ).toBeInTheDocument();
+    expect(screen.queryByLabelText(/Note name and octave/)).not.toBeInTheDocument();
   });
 
   it('prevents duplicate submissions for one question', async () => {
@@ -288,8 +294,13 @@ describe('new practice features', () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
 
-    const input = await screen.findByLabelText(/Notes in order/);
-    await user.type(input, 'C4 E4 G4');
+    const pool = await screen.findByRole('group', { name: 'Available notes' });
+    const options = within(pool).getAllByRole('button');
+    expect(options.length).toBeGreaterThanOrEqual(3);
+    await user.click(options[0] as HTMLElement);
+    await user.click(options[1] as HTMLElement);
+    await user.click(options[2] as HTMLElement);
+
     await user.click(screen.getByRole('button', { name: 'Check' }));
 
     expect(

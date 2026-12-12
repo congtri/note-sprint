@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_EXERCISE_CONFIG,
+  buildSequenceChoiceNotes,
   createNoteSequence,
   createQuestionGenerator,
   createWorksheetQuestions,
@@ -183,6 +184,22 @@ describe('question generation', () => {
       null,
     ]);
     expect(parseNoteSequence('   ', 2)).toEqual([null, null]);
+  });
+
+  it('offers every note from the melody in the picker pool', () => {
+    const config = {
+      ...DEFAULT_EXERCISE_CONFIG,
+      clefMode: 'treble' as const,
+      noteRange: { min: 0, max: 8 },
+      accidentalMode: 'sharps' as const,
+    };
+    const sequence = createNoteSequence(config, 4, seededRng(21));
+    const pool = buildSequenceChoiceNotes(config, sequence.clef);
+
+    expect(pool.length).toBeGreaterThan(0);
+    for (const note of sequence.notes) {
+      expect(pool).toContainEqual(note);
+    }
   });
 
   it('mixes naturals with sharps, flats or both according to the accidental mode', () => {
