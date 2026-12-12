@@ -39,6 +39,7 @@ function makeSession(overrides: Partial<PracticeSession> = {}): PracticeSession 
     noteRange: { min: 0, max: 8 },
     questionCount: 20,
     answerMode: 'multiple-choice',
+    timeLimitSec: 0,
     correctCount: 1,
     answeredCount: 1,
     accuracy: 1,
@@ -90,6 +91,23 @@ describe('accuracy by note', () => {
     const c4 = notes.find((note) => note.letter === 'C' && note.octave === 4);
     expect(c4).toMatchObject({ attempts: 2, correct: 1, accuracy: 0.5 });
   });
+
+  it('keeps sharps and flats separate from the natural note', () => {
+    const notes = calculateNoteAccuracy([
+      makeResult({ noteLetter: 'C', octave: 4, isCorrect: true }),
+      makeResult({ noteLetter: 'C', octave: 4, accidental: '#', isCorrect: false }),
+      makeResult({ noteLetter: 'D', octave: 4, accidental: 'b', isCorrect: true }),
+    ]);
+
+    expect(notes).toHaveLength(3);
+    expect(notes.find((note) => note.letter === 'C' && !note.accidental)).toMatchObject({
+      accuracy: 1,
+    });
+    expect(notes.find((note) => note.letter === 'C' && note.accidental === '#')).toMatchObject({
+      accuracy: 0,
+    });
+    expect(notes.find((note) => note.accidental === 'b')).toMatchObject({ accuracy: 1 });
+  });
 });
 
 describe('weak notes', () => {
@@ -136,6 +154,22 @@ describe('weak notes', () => {
       },
     ]);
     expect(targets).toEqual([{ clef: 'bass', staffPosition: 1 }]);
+  });
+
+  it('preserves accidentals when building practice targets', () => {
+    const targets = weakNoteTargets([
+      {
+        clef: 'treble',
+        letter: 'C',
+        octave: 4,
+        accidental: '#',
+        attempts: 6,
+        correct: 2,
+        accuracy: 0.33,
+        averageResponseTimeMs: 1500,
+      },
+    ]);
+    expect(targets).toEqual([{ clef: 'treble', staffPosition: -2, accidental: '#' }]);
   });
 });
 

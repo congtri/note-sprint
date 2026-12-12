@@ -1,4 +1,5 @@
 import {
+  ACTIVE_SESSION_STORE,
   RESULTS_STORE,
   SESSIONS_STORE,
   SETTINGS_STORE,
@@ -8,13 +9,20 @@ import {
 } from './db';
 import { createDefaultSettings } from './defaults';
 import type {
+  ActiveSessionSnapshot,
   AppSettings,
   ExportBundle,
   PracticeQuestionResultRecord,
   PracticeSession,
 } from './types';
 import type { ImportValidationResult } from './validation';
-import { isResult, isSession, parseSettings, validateImportBundle } from './validation';
+import {
+  isResult,
+  isSession,
+  parseActiveSession,
+  parseSettings,
+  validateImportBundle,
+} from './validation';
 
 function warn(context: string, error: unknown): void {
   console.warn(`[storage] ${context}`, error);
@@ -71,6 +79,15 @@ export async function getSessions(): Promise<PracticeSession[]> {
     const raw = await promisifyRequest(transaction.objectStore(SESSIONS_STORE).getAll());
     return (raw as unknown[])
       .filter(isSession)
+      .map((session) => ({
+        ...session,
+        timeLimitSec: session.timeLimitSec ?? 0,
+        sessionMode: session.sessionMode ?? 'questions',
+        sessionDurationSec: session.sessionDurationSec ?? 60,
+        accidentalMode: session.accidentalMode ?? 'none',
+        keySignature: session.keySignature ?? 'C',
+        transposition: session.transposition ?? 0,
+      }))
       .sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
   } catch (error) {
     warn('could not read sessions', error);
@@ -94,15 +111,53 @@ export async function resetAllData(): Promise<AppSettings> {
   const defaults = createDefaultSettings();
   const db = await openDatabase();
   const transaction = db.transaction(
-    [SETTINGS_STORE, SESSIONS_STORE, RESULTS_STORE],
+    [SETTINGS_STORE, SESSIONS_STORE, RESULTS_STORE, ACTIVE_SESSION_STORE],
     'readwrite',
   );
   transaction.objectStore(SESSIONS_STORE).clear();
   transaction.objectStore(RESULTS_STORE).clear();
+  transaction.objectStore(ACTIVE_SESSION_STORE).clear();
   transaction.objectStore(SETTINGS_STORE).clear();
   transaction.objectStore(SETTINGS_STORE).put(defaults);
   await transactionDone(transaction);
   return defaults;
+}
+
+/** Saves the in-progress session snapshot (single record). */
+export async function saveActiveSession(snapshot: ActiveSessionSnapshot): Promise<void> {
+  const db = await openDatabase();
+  const transaction = db.transaction(ACTIVE_SESSION_STORE, 'readwrite');
+  transaction.objectStore(ACTIVE_SESSION_STORE).put({
+    ...snapshot,
+    id: 'active',
+    savedAt: new Date().toISOString(),
+  });
+  await transactionDone(transaction);
+}
+
+export async function getActiveSession(): Promise<ActiveSessionSnapshot | null> {
+  try {
+    const db = await openDatabase();
+    const transaction = db.transaction(ACTIVE_SESSION_STORE, 'readonly');
+    const raw = await promisifyRequest(
+      transaction.objectStore(ACTIVE_SESSION_STORE).get('active'),
+    );
+    return parseActiveSession(raw);
+  } catch (error) {
+    warn('could not read the active session', error);
+    return null;
+  }
+}
+
+export async function clearActiveSession(): Promise<void> {
+  try {
+    const db = await openDatabase();
+    const transaction = db.transaction(ACTIVE_SESSION_STORE, 'readwrite');
+    transaction.objectStore(ACTIVE_SESSION_STORE).delete('active');
+    await transactionDone(transaction);
+  } catch (error) {
+    warn('could not clear the active session', error);
+  }
 }
 
 export async function exportData(): Promise<ExportBundle> {
@@ -132,12 +187,13 @@ export async function importData(raw: unknown): Promise<ImportValidationResult> 
   const { settings, sessions, results } = validation.bundle;
   const db = await openDatabase();
   const transaction = db.transaction(
-    [SETTINGS_STORE, SESSIONS_STORE, RESULTS_STORE],
+    [SETTINGS_STORE, SESSIONS_STORE, RESULTS_STORE, ACTIVE_SESSION_STORE],
     'readwrite',
   );
 
   transaction.objectStore(SESSIONS_STORE).clear();
   transaction.objectStore(RESULTS_STORE).clear();
+  transaction.objectStore(ACTIVE_SESSION_STORE).clear();
   transaction.objectStore(SETTINGS_STORE).clear();
   transaction.objectStore(SETTINGS_STORE).put(settings);
 

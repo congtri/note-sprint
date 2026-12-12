@@ -1,11 +1,19 @@
 import { useEffect, useRef } from 'react';
-import type { Clef, Note } from '../../domain/notes';
+import {
+  keySignatureAccidental,
+  keySignatureVexflowSpec,
+  type Clef,
+  type KeySignatureName,
+  type Note,
+} from '../../domain/notes';
 import { useI18n } from '../../i18n/I18nContext';
 
 interface StaffProps {
   clef: Clef;
   note: Note;
   theme: 'light' | 'dark';
+  /** Major key signature; defaults to C (no key accidentals). */
+  keySignature?: KeySignatureName;
 }
 
 const WIDTH = 520;
@@ -25,7 +33,7 @@ const CENTER_X = STAVE_X + STAVE_WIDTH / 2;
  * VexFlow is loaded on demand so the initial app shell stays small; the chunk
  * is still precached by the service worker for offline use.
  */
-export function Staff({ clef, note, theme }: StaffProps) {
+export function Staff({ clef, note, theme, keySignature = 'C' }: StaffProps) {
   const { t } = useI18n();
   const hostRef = useRef<HTMLDivElement>(null);
 
@@ -37,7 +45,8 @@ export function Staff({ clef, note, theme }: StaffProps) {
 
     void (async () => {
       try {
-        const { Formatter, Renderer, Stave, StaveNote, Voice } = await import('vexflow/bravura');
+        const { Accidental, Formatter, Renderer, Stave, StaveNote, Voice } =
+          await import('vexflow/bravura');
         if (cancelled || !hostRef.current) return;
 
         // VexFlow measures glyph widths with a canvas. The Bravura font is
@@ -75,19 +84,29 @@ export function Staff({ clef, note, theme }: StaffProps) {
         }
         context.scale(SCALE, SCALE);
 
-        const ink = theme === 'dark' ? '#e8eefc' : '#101828';
+        const ink = theme === 'dark' ? '#f8fafc' : '#172033';
         context.setFillStyle(ink);
         context.setStrokeStyle(ink);
 
         const stave = new Stave(STAVE_X, STAVE_Y, STAVE_WIDTH);
         stave.addClef(clef);
+        if (keySignature !== 'C') {
+          stave.addKeySignature(keySignatureVexflowSpec(keySignature));
+        }
         stave.setContext(context).draw();
 
+        const implied = keySignatureAccidental(keySignature, note.letter);
+        const displayed = note.accidental;
+        // The accidental is only drawn when it differs from the key signature.
+        const keyAccidental = displayed === implied ? '' : (displayed ?? '');
         const staveNote = new StaveNote({
-          keys: [`${note.letter.toLowerCase()}/${note.octave}`],
+          keys: [`${note.letter.toLowerCase()}${keyAccidental}/${note.octave}`],
           duration: 'q',
           clef,
         });
+        if (displayed !== implied) {
+          staveNote.addModifier(new Accidental(displayed ?? 'n'), 0);
+        }
         staveNote.setStyle({ fillStyle: ink, strokeStyle: ink });
         // VexFlow left-aligns a single note after the clef; centre it instead.
         const voice = new Voice({ numBeats: 1, beatValue: 4 });
@@ -110,7 +129,7 @@ export function Staff({ clef, note, theme }: StaffProps) {
     return () => {
       cancelled = true;
     };
-  }, [clef, note.letter, note.octave, theme]);
+  }, [clef, note.letter, note.accidental, note.octave, keySignature, theme]);
 
   return (
     <div

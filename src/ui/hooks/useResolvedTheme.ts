@@ -28,7 +28,7 @@ export function useResolvedTheme(
     const root = document.documentElement;
     root.dataset.theme = theme;
     root.style.colorScheme = theme;
-    const themeColor = theme === 'dark' ? '#0b1120' : '#f6f7fb';
+    const themeColor = theme === 'dark' ? '#10131d' : '#f2f4f8';
     document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', themeColor);

@@ -25,6 +25,12 @@ import { SettingsPage } from './pages/SettingsPage';
 
 type Route = 'practice' | 'progress' | 'settings';
 
+function initialRoute(): Route {
+  if (typeof window === 'undefined') return 'practice';
+  const page = new URLSearchParams(window.location.search).get('page');
+  return page === 'progress' || page === 'settings' ? page : 'practice';
+}
+
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
@@ -36,13 +42,76 @@ const NAV_ITEMS: ReadonlyArray<{ id: Route; labelKey: MessageKey }> = [
   { id: 'settings', labelKey: 'nav.settings' },
 ];
 
+function NavIcon({ id }: { id: Route }) {
+  if (id === 'practice') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <circle cx="8" cy="18" r="4" />
+        <path d="M12 18V2l7 4" />
+      </svg>
+    );
+  }
+
+  if (id === 'progress') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M3 3v18h18" />
+        <path d="M18 17V9" />
+        <path d="M13 17V5" />
+        <path d="M8 17v-3" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <line x1="21" x2="14" y1="4" y2="4" />
+      <line x1="10" x2="3" y1="4" y2="4" />
+      <line x1="21" x2="12" y1="12" y2="12" />
+      <line x1="8" x2="3" y1="12" y2="12" />
+      <line x1="21" x2="16" y1="20" y2="20" />
+      <line x1="12" x2="3" y1="20" y2="20" />
+      <line x1="14" x2="14" y1="2" y2="6" />
+      <line x1="8" x2="8" y1="10" y2="14" />
+      <line x1="16" x2="16" y1="18" y2="22" />
+    </svg>
+  );
+}
+
 export function App() {
   const [settings, setSettings] = useState<AppSettings>(() => createDefaultSettings());
   const [sessions, setSessions] = useState<PracticeSession[]>([]);
   const [results, setResults] = useState<PracticeQuestionResultRecord[]>([]);
-  const [route, setRoute] = useState<Route>('practice');
+  const [route, setRoute] = useState<Route>(initialRoute);
   const [loaded, setLoaded] = useState(false);
-  const [weakTargets, setWeakTargets] = useState<WeakNoteTarget[] | null>(null);
+  const [focusTargets, setFocusTargets] = useState<WeakNoteTarget[] | null>(null);
   const [practiceActive, setPracticeActive] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [standalone, setStandalone] = useState(
@@ -115,12 +184,32 @@ export function App() {
   );
 
   const rememberConfig = useCallback(
-    (config: Pick<ExerciseConfig, 'clefMode' | 'noteRange' | 'questionCount' | 'answerMode'>) => {
+    (
+      config: Pick<
+        ExerciseConfig,
+        | 'clefMode'
+        | 'noteRange'
+        | 'questionCount'
+        | 'answerMode'
+        | 'timeLimitSec'
+        | 'sessionMode'
+        | 'sessionDurationSec'
+        | 'accidentalMode'
+        | 'keySignature'
+        | 'transposition'
+      >,
+    ) => {
       void updateSettings({
         defaultClef: config.clefMode,
         defaultNoteRange: config.noteRange,
         defaultQuestionCount: config.questionCount,
         defaultAnswerMode: config.answerMode,
+        defaultTimeLimitSec: config.timeLimitSec,
+        defaultSessionMode: config.sessionMode,
+        defaultSessionDurationSec: config.sessionDurationSec,
+        defaultAccidentalMode: config.accidentalMode,
+        defaultKeySignature: config.keySignature,
+        defaultTransposition: config.transposition,
       });
     },
     [updateSettings],
@@ -139,13 +228,13 @@ export function App() {
     setSettings(defaults);
     setSessions([]);
     setResults([]);
-    setWeakTargets(null);
+    setFocusTargets(null);
   }, []);
 
   const handleDataReplaced = useCallback(async () => {
     const [storedSettings] = await Promise.all([getSettings(), loadHistory()]);
     setSettings(storedSettings);
-    setWeakTargets(null);
+    setFocusTargets(null);
   }, [loadHistory]);
 
   const handleInstall = useCallback(async () => {
@@ -157,8 +246,8 @@ export function App() {
     }
   }, [installPrompt]);
 
-  const handlePracticeWeakNotes = useCallback((targets: WeakNoteTarget[]) => {
-    setWeakTargets(targets);
+  const handlePracticeTargets = useCallback((targets: WeakNoteTarget[]) => {
+    setFocusTargets(targets);
     setRoute('practice');
   }, []);
 
@@ -190,7 +279,18 @@ export function App() {
               aria-label={t('app.brandHome')}
             >
               <span className="brand-mark" aria-hidden="true">
-                ♪
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  focusable="false"
+                >
+                  <circle cx="8" cy="18" r="4" />
+                  <path d="M12 18V2l7 4" />
+                </svg>
               </span>
               <span className="brand-name">Music Note Trainer</span>
             </button>
@@ -210,7 +310,8 @@ export function App() {
                   }
                   onClick={() => setRoute(item.id)}
                 >
-                  {t(item.labelKey)}
+                  <NavIcon id={item.id} />
+                  <span>{t(item.labelKey)}</span>
                 </button>
               ))}
             </nav>
@@ -225,11 +326,12 @@ export function App() {
               settings={settings}
               sessions={sessions}
               results={results}
-              weakTargets={weakTargets}
+              focusTargets={focusTargets}
               theme={theme}
               onRememberConfig={rememberConfig}
               onSaveSession={handleSaveSession}
-              onClearWeakTargets={() => setWeakTargets(null)}
+              onUpdateSettings={updateSettings}
+              onClearFocus={() => setFocusTargets(null)}
               onViewProgress={() => setRoute('progress')}
               onSessionActiveChange={setPracticeActive}
             />
@@ -238,8 +340,9 @@ export function App() {
             <ProgressPage
               sessions={sessions}
               results={results}
+              noteNaming={settings.noteNaming}
               onGoPractice={() => setRoute('practice')}
-              onPracticeWeakNotes={handlePracticeWeakNotes}
+              onPracticeTargets={handlePracticeTargets}
             />
           )}
           {route === 'settings' && (

@@ -3,11 +3,14 @@ import { LANGUAGES, LANGUAGE_LABELS, type Language } from '../../i18n/language';
 import { useI18n } from '../../i18n/I18nContext';
 import type { MessageKey, MessageVars } from '../../i18n/messages';
 import { exportData, importData } from '../../storage/repository';
-import type {
-  AppSettings,
-  ExportBundle,
-  NoteSound,
-  ThemePreference,
+import {
+  DAILY_GOAL_OPTIONS,
+  NOTE_NAMING_OPTIONS,
+  type AppSettings,
+  type ExportBundle,
+  type NoteNaming,
+  type NoteSound,
+  type ThemePreference,
 } from '../../storage/types';
 import { validateImportBundle } from '../../storage/validation';
 import { ConfirmDialog } from '../components/Dialog';
@@ -35,6 +38,11 @@ const NOTE_SOUND_OPTIONS: ReadonlyArray<{ value: NoteSound; labelKey: MessageKey
   { value: 'piano', labelKey: 'noteSound.piano' },
   { value: 'synth', labelKey: 'noteSound.synth' },
 ];
+
+const NOTE_NAMING_KEYS: Record<NoteNaming, MessageKey> = {
+  letter: 'noteNaming.letter',
+  solfege: 'noteNaming.solfege',
+};
 
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
 
@@ -64,6 +72,12 @@ export function SettingsPage({
     noteRange: settings.defaultNoteRange,
     questionCount: settings.defaultQuestionCount,
     answerMode: settings.defaultAnswerMode,
+    timeLimitSec: settings.defaultTimeLimitSec,
+    sessionMode: settings.defaultSessionMode,
+    sessionDurationSec: settings.defaultSessionDurationSec,
+    accidentalMode: settings.defaultAccidentalMode,
+    keySignature: settings.defaultKeySignature,
+    transposition: settings.defaultTransposition,
   };
 
   const handleDefaultsChange = (patch: Partial<ConfigFieldsValue>) => {
@@ -72,6 +86,12 @@ export function SettingsPage({
     if (patch.noteRange) update.defaultNoteRange = patch.noteRange;
     if (patch.questionCount) update.defaultQuestionCount = patch.questionCount;
     if (patch.answerMode) update.defaultAnswerMode = patch.answerMode;
+    if (patch.timeLimitSec !== undefined) update.defaultTimeLimitSec = patch.timeLimitSec;
+    if (patch.sessionMode) update.defaultSessionMode = patch.sessionMode;
+    if (patch.sessionDurationSec) update.defaultSessionDurationSec = patch.sessionDurationSec;
+    if (patch.accidentalMode) update.defaultAccidentalMode = patch.accidentalMode;
+    if (patch.keySignature) update.defaultKeySignature = patch.keySignature;
+    if (patch.transposition !== undefined) update.defaultTransposition = patch.transposition;
     void onUpdateSettings(update);
   };
 
@@ -184,6 +204,52 @@ export function SettingsPage({
 
       <div className="card">
         <div className="card-heading">
+          <h2>{t('settings.defaultsTitle')}</h2>
+          <p>{t('settings.defaultsDesc')}</p>
+        </div>
+        <ExerciseConfigFields
+          value={defaultsValue}
+          onChange={handleDefaultsChange}
+          idPrefix="settings"
+        />
+
+        <fieldset className="field defaults-extra">
+          <legend>{t('settings.dailyGoal')}</legend>
+          <div className="segmented">
+            {DAILY_GOAL_OPTIONS.map((goal) => (
+              <label
+                key={goal}
+                className={`segment ${settings.dailyGoalQuestions === goal ? 'is-active' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="daily-goal"
+                  value={goal}
+                  checked={settings.dailyGoalQuestions === goal}
+                  onChange={() => void onUpdateSettings({ dailyGoalQuestions: goal })}
+                />
+                <span>{goal === 0 ? t('dailyGoal.off') : String(goal)}</span>
+              </label>
+            ))}
+          </div>
+          <p className="field-hint">{t('settings.dailyGoalHint')}</p>
+        </fieldset>
+
+        <label className="toggle-row">
+          <span>
+            <strong>{t('settings.autoAdvance')}</strong>
+            <span className="toggle-hint">{t('settings.autoAdvanceHint')}</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={settings.autoAdvance}
+            onChange={(event) => void onUpdateSettings({ autoAdvance: event.target.checked })}
+          />
+        </label>
+      </div>
+
+      <div className="card">
+        <div className="card-heading">
           <h2>{t('settings.appearance')}</h2>
         </div>
 
@@ -209,6 +275,28 @@ export function SettingsPage({
         </fieldset>
 
         <fieldset className="field">
+          <legend>{t('settings.noteNaming')}</legend>
+          <div className="segmented">
+            {NOTE_NAMING_OPTIONS.map((naming) => (
+              <label
+                key={naming}
+                className={`segment ${settings.noteNaming === naming ? 'is-active' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="noteNaming"
+                  value={naming}
+                  checked={settings.noteNaming === naming}
+                  onChange={() => void onUpdateSettings({ noteNaming: naming })}
+                />
+                <span>{t(NOTE_NAMING_KEYS[naming])}</span>
+              </label>
+            ))}
+          </div>
+          <p className="field-hint">{t('settings.noteNamingHint')}</p>
+        </fieldset>
+
+        <fieldset className="field">
           <legend>{t('settings.theme')}</legend>
           <div className="segmented">
             {THEME_OPTIONS.map((option) => (
@@ -228,6 +316,24 @@ export function SettingsPage({
             ))}
           </div>
         </fieldset>
+
+        <label className="toggle-row">
+          <span>
+            <strong>{t('settings.reduceMotion')}</strong>
+            <span className="toggle-hint">{t('settings.reduceMotionHint')}</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={settings.reduceMotion}
+            onChange={(event) => void onUpdateSettings({ reduceMotion: event.target.checked })}
+          />
+        </label>
+      </div>
+
+      <div className="card">
+        <div className="card-heading">
+          <h2>{t('settings.soundSection')}</h2>
+        </div>
 
         <fieldset className="field">
           <legend>{t('settings.noteSound')}</legend>
@@ -253,18 +359,6 @@ export function SettingsPage({
 
         <label className="toggle-row">
           <span>
-            <strong>{t('settings.reduceMotion')}</strong>
-            <span className="toggle-hint">{t('settings.reduceMotionHint')}</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={settings.reduceMotion}
-            onChange={(event) => void onUpdateSettings({ reduceMotion: event.target.checked })}
-          />
-        </label>
-
-        <label className="toggle-row">
-          <span>
             <strong>{t('settings.sound')}</strong>
             <span className="toggle-hint">{t('settings.soundHint')}</span>
           </span>
@@ -274,18 +368,6 @@ export function SettingsPage({
             onChange={(event) => void onUpdateSettings({ soundEnabled: event.target.checked })}
           />
         </label>
-      </div>
-
-      <div className="card">
-        <div className="card-heading">
-          <h2>{t('settings.defaultsTitle')}</h2>
-          <p>{t('settings.defaultsDesc')}</p>
-        </div>
-        <ExerciseConfigFields
-          value={defaultsValue}
-          onChange={handleDefaultsChange}
-          idPrefix="settings"
-        />
       </div>
 
       <div className="card">

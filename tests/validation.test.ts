@@ -22,6 +22,7 @@ function makeBundle(): ExportBundle {
         noteRange: { min: 0, max: 8 },
         questionCount: 20,
         answerMode: 'multiple-choice',
+        timeLimitSec: 0,
         correctCount: 1,
         answeredCount: 2,
         accuracy: 0.5,
@@ -94,6 +95,44 @@ describe('import validation', () => {
     const result = validateImportBundle({ ...bundle, settings: legacySettings });
     expect(result.ok).toBe(true);
     expect(result.bundle?.settings.noteSound).toBe('piano');
+  });
+
+  it('accepts older exports without a time limit preference', () => {
+    const bundle = makeBundle();
+    const { defaultTimeLimitSec: _timeLimit, ...legacySettings } = bundle.settings;
+    const result = validateImportBundle({ ...bundle, settings: legacySettings });
+    expect(result.ok).toBe(true);
+    expect(result.bundle?.settings.defaultTimeLimitSec).toBe(0);
+  });
+
+  it('rejects an unsupported time limit', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      settings: { ...bundle.settings, defaultTimeLimitSec: 7 },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/defaultTimeLimitSec/i);
+  });
+
+  it('accepts a timed-out result without a user answer', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      results: [
+        {
+          ...bundle.results[0]!,
+          userAnswer: null,
+          userAnswerOctave: null,
+          isCorrect: false,
+          timedOut: true,
+          responseTimeMs: 5000,
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    expect(result.bundle?.results[0]?.timedOut).toBe(true);
+    expect(result.bundle?.results[0]?.userAnswer).toBeNull();
   });
 
   it('rejects an unsupported note sound', () => {
@@ -184,6 +223,78 @@ describe('import validation', () => {
     });
     expect(result.ok).toBe(false);
   });
+
+  it('accepts valid sharps and flats in results', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      results: [
+        {
+          ...bundle.results[0]!,
+          accidental: '#',
+          userAnswer: 'C',
+          userAnswerAccidental: '#',
+        },
+      ],
+    });
+    expect(result.ok).toBe(true);
+    expect(result.bundle?.results[0]?.accidental).toBe('#');
+    expect(result.bundle?.results[0]?.userAnswerAccidental).toBe('#');
+  });
+
+  it('rejects unsupported accidentals', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      results: [{ ...bundle.results[0]!, accidental: 'x' }],
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/accidental/i);
+  });
+
+  it('rejects an unsupported accidental mode in settings', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      settings: { ...bundle.settings, defaultAccidentalMode: 'quartal' },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/defaultAccidentalMode/i);
+  });
+
+  it('rejects an unsupported key signature', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      settings: { ...bundle.settings, defaultKeySignature: 'H' },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/defaultKeySignature/i);
+
+    const sessionResult = validateImportBundle({
+      ...bundle,
+      sessions: [{ ...bundle.sessions[0]!, keySignature: 'H' }],
+    });
+    expect(sessionResult.ok).toBe(false);
+    expect(sessionResult.errors.join(' ')).toMatch(/keySignature/i);
+  });
+
+  it('rejects an unsupported transposition', () => {
+    const bundle = makeBundle();
+    const settingsResult = validateImportBundle({
+      ...bundle,
+      settings: { ...bundle.settings, defaultTransposition: -5 },
+    });
+    expect(settingsResult.ok).toBe(false);
+    expect(settingsResult.errors.join(' ')).toMatch(/defaultTransposition/i);
+
+    const sessionResult = validateImportBundle({
+      ...bundle,
+      sessions: [{ ...bundle.sessions[0]!, transposition: 1 }],
+    });
+    expect(sessionResult.ok).toBe(false);
+    expect(sessionResult.errors.join(' ')).toMatch(/transposition/i);
+  });
 });
 
 describe('lenient stored settings parsing', () => {
@@ -218,5 +329,83 @@ describe('lenient stored settings parsing', () => {
       soundEnabled: true,
       reduceMotion: true,
     });
+  });
+
+  it('falls back for new preferences and filters malformed presets', () => {
+    const settings = parseSettings({
+      noteNaming: 'weird',
+      dailyGoalQuestions: 17,
+      autoAdvance: 'yes',
+      presets: [
+        {
+          id: 'preset-1',
+          name: 'Ledger lines',
+          clefMode: 'bass',
+          noteRange: { min: -2, max: 10 },
+          questionCount: 20,
+          answerMode: 'keyboard',
+          timeLimitSec: 10,
+          sessionMode: 'time-attack',
+          sessionDurationSec: 60,
+          accidentalMode: 'sharps',
+          keySignature: 'C',
+          transposition: 0,
+        },
+        { id: 'broken' },
+      ],
+    });
+
+    expect(settings.noteNaming).toBe('letter');
+    expect(settings.dailyGoalQuestions).toBe(20);
+    expect(settings.autoAdvance).toBe(false);
+    expect(settings.presets).toHaveLength(1);
+    expect(settings.presets[0]).toMatchObject({ name: 'Ledger lines', clefMode: 'bass' });
+  });
+
+  it('accepts older exports without the new preferences', () => {
+    const bundle = makeBundle();
+    const {
+      noteNaming: _noteNaming,
+      dailyGoalQuestions: _dailyGoal,
+      autoAdvance: _autoAdvance,
+      presets: _presets,
+      defaultKeySignature: _keySignature,
+      defaultTransposition: _transposition,
+      ...legacySettings
+    } = bundle.settings;
+    const result = validateImportBundle({ ...bundle, settings: legacySettings });
+    expect(result.ok).toBe(true);
+    expect(result.bundle?.settings.noteNaming).toBe('letter');
+    expect(result.bundle?.settings.dailyGoalQuestions).toBe(20);
+    expect(result.bundle?.settings.autoAdvance).toBe(false);
+    expect(result.bundle?.settings.presets).toEqual([]);
+    expect(result.bundle?.settings.defaultKeySignature).toBe('C');
+    expect(result.bundle?.settings.defaultTransposition).toBe(0);
+  });
+
+  it('rejects invalid new preferences and presets', () => {
+    const invalidNaming = validateImportBundle({
+      ...makeBundle(),
+      settings: { ...createDefaultSettings(), noteNaming: 'do-re-mi' },
+    });
+    expect(invalidNaming.ok).toBe(false);
+    expect(invalidNaming.errors.join(' ')).toMatch(/noteNaming/i);
+
+    const invalidGoal = validateImportBundle({
+      ...makeBundle(),
+      settings: { ...createDefaultSettings(), dailyGoalQuestions: 17 },
+    });
+    expect(invalidGoal.ok).toBe(false);
+    expect(invalidGoal.errors.join(' ')).toMatch(/dailyGoalQuestions/i);
+
+    const invalidPreset = validateImportBundle({
+      ...makeBundle(),
+      settings: {
+        ...createDefaultSettings(),
+        presets: [{ id: 'broken', name: '' }],
+      },
+    });
+    expect(invalidPreset.ok).toBe(false);
+    expect(invalidPreset.errors.join(' ')).toMatch(/presets\[0\]/i);
   });
 });

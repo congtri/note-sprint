@@ -1,14 +1,26 @@
 import { describe, expect, it } from 'vitest';
-import { StaveNote } from 'vexflow/bravura';
+import { Accidental, Stave, StaveNote } from 'vexflow/bravura';
 import {
+  INSTRUMENT_PROFILES,
+  KEY_SIGNATURES,
   MAX_STAFF_POSITION,
   MIN_STAFF_POSITION,
+  TRANSPOSITION_OPTIONS,
   clefsForMode,
+  formatNote,
   formatStaffPosition,
+  instrumentProfileId,
+  isKeySignatureName,
+  isTranspositionSemitones,
+  isValidRange,
+  keySignatureAccidental,
+  keySignatureVexflowSpec,
   noteAtStaffPosition,
   noteFrequency,
   noteToMidi,
+  notesEqual,
   staffPositionOf,
+  transposeNote,
   type Clef,
 } from '../src/domain/notes';
 
@@ -100,8 +112,112 @@ describe('pitch and playback frequency', () => {
   });
 });
 
+describe('accidentals', () => {
+  it('formats and compares notes with sharps and flats', () => {
+    expect(formatNote({ letter: 'C', octave: 4, accidental: '#' })).toBe('C#4');
+    expect(formatNote({ letter: 'D', octave: 4, accidental: 'b' })).toBe('Db4');
+    expect(notesEqual({ letter: 'C', octave: 4 }, { letter: 'C', octave: 4 })).toBe(true);
+    expect(
+      notesEqual({ letter: 'C', octave: 4, accidental: '#' }, { letter: 'C', octave: 4 }),
+    ).toBe(false);
+    expect(
+      notesEqual(
+        { letter: 'D', octave: 4, accidental: 'b' },
+        { letter: 'D', octave: 4, accidental: 'b' },
+      ),
+    ).toBe(true);
+  });
+
+  it('applies accidentals to pitch and frequency', () => {
+    expect(noteToMidi({ letter: 'C', octave: 4, accidental: '#' })).toBe(61);
+    expect(noteToMidi({ letter: 'D', octave: 4, accidental: 'b' })).toBe(61);
+    expect(noteFrequency({ letter: 'A', octave: 4, accidental: '#' })).toBeCloseTo(466.164, 2);
+  });
+});
+
+describe('key signatures', () => {
+  it('knows all major and minor keys and their implied accidentals', () => {
+    expect(KEY_SIGNATURES.map((key) => key.name)).toContain('C');
+    expect(KEY_SIGNATURES.map((key) => key.name)).toContain('F#');
+    expect(KEY_SIGNATURES.map((key) => key.name)).toContain('Am');
+    expect(KEY_SIGNATURES).toHaveLength(30);
+    expect(isKeySignatureName('G')).toBe(true);
+    expect(isKeySignatureName('Am')).toBe(true);
+    expect(isKeySignatureName('H')).toBe(false);
+
+    expect(keySignatureAccidental('C', 'F')).toBeUndefined();
+    expect(keySignatureAccidental('G', 'F')).toBe('#');
+    expect(keySignatureAccidental('G', 'C')).toBeUndefined();
+    expect(keySignatureAccidental('D', 'F')).toBe('#');
+    expect(keySignatureAccidental('D', 'C')).toBe('#');
+    expect(keySignatureAccidental('F', 'B')).toBe('b');
+    expect(keySignatureAccidental('Bb', 'B')).toBe('b');
+    expect(keySignatureAccidental('Bb', 'E')).toBe('b');
+    expect(keySignatureAccidental('Cb', 'F')).toBe('b');
+    expect(keySignatureAccidental('Am', 'F')).toBeUndefined();
+    expect(keySignatureAccidental('Em', 'F')).toBe('#');
+    expect(keySignatureAccidental('Dm', 'B')).toBe('b');
+    expect(keySignatureVexflowSpec('Em')).toBe('G');
+    expect(keySignatureVexflowSpec('Ebm')).toBe('Gb');
+  });
+});
+
+describe('instrument range profiles', () => {
+  it('uses valid supported ranges and can identify an active profile', () => {
+    expect(INSTRUMENT_PROFILES.length).toBeGreaterThanOrEqual(5);
+    for (const profile of INSTRUMENT_PROFILES) {
+      expect(isValidRange(profile.range)).toBe(true);
+    }
+
+    expect(instrumentProfileId('bass', { min: -4, max: 10 })).toBe('cello');
+    expect(instrumentProfileId('treble', { min: -2, max: 12 })).toBe('violin');
+    expect(instrumentProfileId('treble', { min: 0, max: 8 })).toBeNull();
+  });
+});
+
+describe('transposition', () => {
+  it('transposes written notes to concert pitch', () => {
+    expect(transposeNote({ letter: 'C', octave: 4 }, -2)).toEqual({
+      letter: 'A',
+      accidental: '#',
+      octave: 3,
+    });
+    expect(transposeNote({ letter: 'C', octave: 4 }, 2)).toEqual({
+      letter: 'D',
+      octave: 4,
+    });
+    expect(transposeNote({ letter: 'C', octave: 4 }, -14)).toEqual({
+      letter: 'A',
+      accidental: '#',
+      octave: 2,
+    });
+    expect(transposeNote({ letter: 'C', octave: 4 }, 0)).toEqual({
+      letter: 'C',
+      octave: 4,
+    });
+  });
+
+  it('accepts only supported transposition offsets', () => {
+    expect(TRANSPOSITION_OPTIONS.map((option) => option.semitones)).toEqual([
+      0, -2, -9, -7, -3, -14,
+    ]);
+    expect(isTranspositionSemitones(-2)).toBe(true);
+    expect(isTranspositionSemitones(0)).toBe(true);
+    expect(isTranspositionSemitones(-5)).toBe(false);
+    expect(isTranspositionSemitones('2')).toBe(false);
+  });
+});
+
 describe('VexFlow rendering agreement', () => {
   const clefForVexFlow = (clef: Clef) => clef;
+
+  it('accepts every supported key signature and accidental sign', () => {
+    for (const key of KEY_SIGNATURES) {
+      const stave = new Stave(0, 0, 400);
+      expect(() => stave.addKeySignature(key.vexflowSpec)).not.toThrow();
+    }
+    expect(() => new Accidental('n')).not.toThrow();
+  });
 
   it.each(['treble', 'bass'] as const)(
     'maps every %s staff position to the same line VexFlow uses',

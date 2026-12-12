@@ -12,7 +12,7 @@ export function UpdatePrompt() {
   if (!needRefresh && !offlineReady) return null;
 
   return (
-    <div className="update-banner" role="status" aria-live="polite">
+    <div className="update-banner glass-secondary" role="status" aria-live="polite">
       <span>
         {needRefresh ? t('pwa.newVersion') : t('pwa.offlineReady')}
       </span>

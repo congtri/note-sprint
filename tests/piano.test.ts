@@ -76,6 +76,11 @@ describe('piano samples', () => {
   it('returns null for notes without a sample', () => {
     expect(getPianoSampleUrl({ letter: 'C', octave: 9 })).toBeNull();
   });
+
+  it('uses the synth for accidentals so the pitch is not wrong', () => {
+    expect(getPianoSampleUrl({ letter: 'C', octave: 4, accidental: '#' })).toBeNull();
+    expect(getPianoSampleUrl({ letter: 'D', octave: 4, accidental: 'b' })).toBeNull();
+  });
 });
 
 describe('piano playback', () => {

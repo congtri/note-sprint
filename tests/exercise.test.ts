@@ -1,14 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_EXERCISE_CONFIG,
+  createNoteSequence,
   createQuestionGenerator,
+  createWorksheetQuestions,
   isAnswerCorrect,
   isSessionComplete,
   parseNoteAnswer,
+  parseNoteSequence,
   summarizeResults,
   type QuestionResult,
 } from '../src/domain/exercise';
-import { staffPositionOf, type Note } from '../src/domain/notes';
+import { staffPositionOf, keySignatureAccidental, type Note } from '../src/domain/notes';
 
 function seededRng(seed: number): () => number {
   let state = seed;
@@ -129,6 +132,130 @@ describe('question generation', () => {
       }),
     ).toThrow(/no notes/i);
   });
+
+  it('builds a printable worksheet from the current setup', () => {
+    const questions = createWorksheetQuestions(
+      {
+        ...DEFAULT_EXERCISE_CONFIG,
+        clefMode: 'bass',
+        noteRange: { min: 0, max: 4 },
+        accidentalMode: 'mixed',
+        targets: [{ clef: 'treble', staffPosition: 0 }],
+      },
+      12,
+      seededRng(11),
+    );
+
+    expect(questions).toHaveLength(12);
+    for (const question of questions) {
+      expect(question.clef).toBe('bass');
+      expect(question.note.accidental ?? 'natural').toMatch(/^(natural|[#b])$/);
+      expect(question.choices).toHaveLength(6);
+    }
+  });
+
+  it('creates a short single-clef melody and parses ordered answers', () => {
+    const sequence = createNoteSequence(
+      {
+        ...DEFAULT_EXERCISE_CONFIG,
+        clefMode: 'both',
+        noteRange: { min: 0, max: 8 },
+        keySignature: 'G',
+      },
+      3,
+      seededRng(13),
+    );
+
+    expect(['treble', 'bass']).toContain(sequence.clef);
+    expect(sequence.notes).toHaveLength(3);
+    for (const note of sequence.notes) {
+      expect(staffPositionOf(note, sequence.clef)).toBeGreaterThanOrEqual(0);
+      expect(staffPositionOf(note, sequence.clef)).toBeLessThanOrEqual(8);
+      expect(note.accidental).toBe(
+        keySignatureAccidental('G', note.letter),
+      );
+    }
+
+    expect(parseNoteSequence('C4 e4 G#4', 4)).toEqual([
+      { letter: 'C', octave: 4 },
+      { letter: 'E', octave: 4 },
+      { letter: 'G', accidental: '#', octave: 4 },
+      null,
+    ]);
+    expect(parseNoteSequence('   ', 2)).toEqual([null, null]);
+  });
+
+  it('mixes naturals with sharps, flats or both according to the accidental mode', () => {
+    for (const [mode, expected] of [
+      ['sharps', '#'],
+      ['flats', 'b'],
+    ] as const) {
+      const generator = createQuestionGenerator(
+        { ...DEFAULT_EXERCISE_CONFIG, accidentalMode: mode },
+        seededRng(9),
+      );
+      const seen = new Set<string>();
+      for (let index = 0; index < 40; index += 1) {
+        const question = generator.next();
+        expect([undefined, expected]).toContain(question.note.accidental);
+        seen.add(question.note.accidental ?? 'natural');
+        for (const choice of question.choices) {
+          expect([undefined, expected]).toContain(choice.accidental);
+        }
+        const keys = question.choices.map(
+          (choice) => `${choice.letter}${choice.accidental ?? ''}${choice.octave}`,
+        );
+        expect(new Set(keys).size).toBe(6);
+        expect(keys).toContain(
+          `${question.note.letter}${question.note.accidental ?? ''}${question.note.octave}`,
+        );
+      }
+      expect(seen).toContain('natural');
+      expect(seen).toContain(expected);
+    }
+  });
+
+  it('keeps the accidental on explicit targets', () => {
+    const generator = createQuestionGenerator(
+      {
+        ...DEFAULT_EXERCISE_CONFIG,
+        targets: [{ clef: 'treble', staffPosition: 0, accidental: 'b' }],
+      },
+      seededRng(10),
+    );
+
+    for (let index = 0; index < 10; index += 1) {
+      const question = generator.next();
+      expect(question.note).toEqual({ letter: 'E', octave: 4, accidental: 'b' });
+    }
+  });
+
+  it('applies a key signature to notes and choices', () => {
+    const generator = createQuestionGenerator(
+      {
+        ...DEFAULT_EXERCISE_CONFIG,
+        clefMode: 'treble',
+        noteRange: { min: 0, max: 8 },
+        keySignature: 'G',
+      },
+      seededRng(12),
+    );
+
+    let sawSharp = false;
+    for (let index = 0; index < 40; index += 1) {
+      const question = generator.next();
+      expect(question.note.accidental).toBe(
+        keySignatureAccidental('G', question.note.letter),
+      );
+      if (question.note.accidental === '#') sawSharp = true;
+      for (const choice of question.choices) {
+        expect(choice.accidental).toBe(
+          keySignatureAccidental('G', choice.letter),
+        );
+      }
+    }
+    expect(sawSharp).toBe(true);
+  });
 });
 
 describe('answer parsing and validation', () => {
@@ -136,6 +263,12 @@ describe('answer parsing and validation', () => {
     expect(parseNoteAnswer('a4')).toEqual({ letter: 'A', octave: 4 });
     expect(parseNoteAnswer(' g2 ')).toEqual({ letter: 'G', octave: 2 });
     expect(parseNoteAnswer('C5')).toEqual({ letter: 'C', octave: 5 });
+  });
+
+  it('parses sharps and flats with an octave', () => {
+    expect(parseNoteAnswer('c#4')).toEqual({ letter: 'C', accidental: '#', octave: 4 });
+    expect(parseNoteAnswer('Db4')).toEqual({ letter: 'D', accidental: 'b', octave: 4 });
+    expect(parseNoteAnswer('F♯4')).toBeNull();
   });
 
   it('rejects input without a valid octave', () => {
@@ -181,6 +314,7 @@ describe('session scoring', () => {
     isCorrect,
     responseTimeMs,
     answeredAt: new Date().toISOString(),
+    timedOut: false,
   });
 
   it('computes accuracy, average response time and longest streak', () => {

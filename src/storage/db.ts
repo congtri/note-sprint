@@ -1,9 +1,10 @@
 const DB_NAME = 'music-note-trainer';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 export const SETTINGS_STORE = 'settings';
 export const SESSIONS_STORE = 'sessions';
 export const RESULTS_STORE = 'results';
+export const ACTIVE_SESSION_STORE = 'activeSession';
 
 let databasePromise: Promise<IDBDatabase> | null = null;
 
@@ -46,6 +47,9 @@ export function openDatabase(): Promise<IDBDatabase> {
         const results = db.createObjectStore(RESULTS_STORE, { keyPath: 'id' });
         results.createIndex('sessionId', 'sessionId', { unique: false });
         results.createIndex('answeredAt', 'answeredAt', { unique: false });
+      }
+      if (!db.objectStoreNames.contains(ACTIVE_SESSION_STORE)) {
+        db.createObjectStore(ACTIVE_SESSION_STORE, { keyPath: 'id' });
       }
     };
 

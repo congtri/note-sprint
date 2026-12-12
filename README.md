@@ -17,7 +17,7 @@ No account, backend, network API, analytics, or tracking is used.
 | Tests | Vitest + Testing Library + fake-indexeddb | Unit tests for music/exercise logic and UI flow tests |
 | Icons | Generated PNGs (`npm run icons`) | 192/512 any-purpose icons and a 512 maskable icon |
 
-VexFlow is loaded on demand (dynamic import) so the initial app shell is ~83 kB gzipped;
+VexFlow is loaded on demand (dynamic import) so the initial app shell is ~101 kB gzipped;
 the notation chunk (~486 kB gzipped, mostly the embedded Bravura font) is precached for offline use.
 
 ## Quick start
@@ -48,37 +48,78 @@ npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack
 
 ## How to use
 
-1. Choose clef (Treble, Bass, or Both), a note range, question count (10/20/50/unlimited), and an
-   answer mode (multiple choice or keyboard).
-2. Start practice. Answer with the on-screen buttons, or press **A–G**.
-3. Feedback is immediate; press **Enter** (or click Next) to continue.
-4. Tap/click the staff card (the rendered note) to hear its pitch as a synthesized piano tone.
-5. At the end, review accuracy, average response time, longest streak, and missed questions.
-6. Progress and Settings hold local history, note-by-note accuracy, weak notes, theme, sound,
-   language, and JSON export/import/reset.
-7. Switch the interface between English and Tiếng Việt in Settings → Language; the choice is
-   persisted locally.
+1. Choose an instrument range preset (Piano, Violin, Cello, Flute, Guitar, Voice) or
+   set the clef (Treble, Bass, or Both), key signature (30 major/relative-minor
+   keys), note range, accidentals (naturals only, sharps, flats, or both),
+   a session type (question set or 30/60/120-second time attack), an answer mode
+   (multiple choice, keyboard, or ear training), and an optional per-question time
+   limit (off/5/10/15/30 seconds). A non-C key signature supplies the accidentals,
+   so the random accidental selector is hidden.
+2. Start practice. Answer with the on-screen buttons, or type a note name such as
+   `A4` or `C#4`; press **Enter** (or click Next) to continue. Running out of time
+   counts the question as wrong.
+3. Ear training hides the staff, plays the note, and reveals the notation after
+   you answer. Tap the listened-note button to hear it again.
+4. Tap/click the staff card (the rendered note) to hear its pitch as a piano
+   sample or synthesized tone.
+5. At the end, review accuracy, average response time, longest streak, and missed
+   questions. Use **Practice missed notes** to replay only those targets.
+6. Progress holds accuracy, a 14-day trend chart, personal bests, notes due for
+   review, weak notes, recent sessions, and a per-note table. Select a note name
+   to drill it on its own.
+7. The setup screen shows today's goal, streak, saved presets, and a
+   **Printable worksheet** generated from the current setup.
+8. Progress and Settings hold local history, note-by-note accuracy, weak notes,
+   theme, sound, language, note-name style (letters or solfège), daily goal,
+   auto-advance, and JSON export/import/reset.
+9. An interrupted session is saved after every answer; after a reload the
+   Practice screen offers to resume or discard it.
+10. Use **Pitch check (microphone)** on the setup screen to play or sing a
+    displayed note and see whether the detected pitch matches.
+11. Use **Melody reading** to read a three-note sequence from left to right and
+    write the notes in order (pitch only; rhythm is not scored yet).
+12. For transposing instruments, choose a playback transposition (Bb, Eb, F, A,
+    tenor sax). The staff and answers stay written; playback and pitch check use
+    concert pitch.
+13. Switch the interface between English and Tiếng Việt in Settings → Language;
+    the choice is persisted locally.
 
 Practice defaults start from the settings values, and the last started configuration is remembered
 automatically.
+
+## Design
+
+The interface follows the product design rules in [`DESIGN_RULES.md`](DESIGN_RULES.md): an iOS 26
+Liquid Glass-inspired visual language with selective translucent navigation and toolbars, a stable
+opaque notation sheet, semantic color tokens, light/dark themes, icon-based floating navigation,
+switches for binary settings, and subtle state feedback. Visual tokens and glass materials live at
+the top of `src/styles/global.css`.
 
 ## Project structure
 
 ```
 src/
   domain/                 music + exercise logic (no React, no DOM)
-    notes.ts              note identity, clef reference notes, staff positions, ranges
-    exercise.ts           question generation, answer parsing, scoring, session completion
-    progress.ts           aggregate stats, weak notes, daily summary, storage mapping
+    notes.ts              note identity, accidentals, clef reference notes, staff positions, ranges
+    exercise.ts           question generation, answer parsing, scoring, session completion, worksheets
+    progress.ts           aggregate stats, trends, streaks, personal bests, review schedule, weak notes
   storage/                IndexedDB persistence
-    db.ts                 database/stores/transaction helpers
-    repository.ts         settings, sessions/results, reset, export/import
+    db.ts                 database/stores/transaction helpers (v2 adds activeSession)
+    repository.ts         settings, sessions/results, active session, reset, export/import
     validation.ts         strict import validation + lenient local-data parsing
     types.ts, defaults.ts stored entity types and defaults
   i18n/                   language type, English/Vietnamese messages, React context
   ui/                     React components, pages, hooks, styles, Web Audio feedback/note synth
+    components/Worksheet.tsx  printable worksheet overlay
+    components/PitchCheck.tsx microphone pitch tool
+    components/MelodyReading.tsx three-note reading tool
+    components/SequenceStaff.tsx multi-note VexFlow staff
+    components/TrendChart.tsx dependency-free SVG trend chart
+    noteLabels.ts         letter/solfège display names, including accidentals and keys
+    pitchDetection.ts     autocorrelation pitch detection + frequency/label mapping
+    hooks/usePitchDetection.ts  microphone stream + analyser lifecycle
   pwa/UpdatePrompt.tsx    service-worker update / offline-ready prompt
-  styles/global.css       responsive light/dark theme
+  styles/global.css       responsive light/dark theme, print styles
 tests/                    note mapping, exercise, progress, i18n, audio, storage, UI flow
 scripts/generate-icons.mjs  dependency-free PNG icon generator
 ```
@@ -117,12 +158,14 @@ sample files, plays on a user gesture, and is independent of the optional answer
 
 ## Data storage
 
-IndexedDB database `music-note-trainer` (version 1):
+IndexedDB database `music-note-trainer` (version 2):
 
 - `settings` — single record (`id: "settings"`)
 - `sessions` — completed session summaries, newest-first listing
-- `results` — per-question results with clef, note letter/octave, staff position, answer,
-  correctness, response time, timestamp
+- `results` — per-question results with clef, note letter/octave/accidental, staff position,
+  answer, correctness, response time, timestamp
+- `activeSession` — one in-progress snapshot (question, results, config); cleared on finish,
+  discard, import, or reset
 
 Accuracy is stored as a fraction (0–1) and displayed as a percentage. Timestamps are ISO 8601.
 Corrupt or partial local records are skipped/fall back to defaults instead of breaking the app.
@@ -174,17 +217,22 @@ npm test
 
 Covered by automated tests:
 
-- Treble/bass reference notes, both mapping directions, ledger positions, VexFlow agreement
+- Treble/bass reference notes, both mapping directions, ledger positions, accidentals, VexFlow agreement
 - Range validation, both-clef generation, balanced distribution (shuffled-bag), no immediate repeats
-- Answer parsing (only A–G), correctness, accuracy, average response time, streaks, completion
-- Progress aggregation, per-note accuracy, weak-note sample thresholds, daily summary
-- Import validation (shape, ranges, duplicates, orphan results, unsupported version)
-- Settings/session persistence, reset, export/import replacement
+- Accidental modes, key signatures (major + relative minor), accidental display/parsing, and accidental-aware choices
+- Instrument range profile matching and written-to-concert transposition
+- Pitch detection (sine/harmonic tones, silence rejection) and frequency-to-note/cents mapping
+- Three-note melody generation and ordered answer parsing
+- Answer parsing (A–G with optional sharps/flats), correctness, accuracy, average response time, streaks, completion
+- Progress aggregation, per-note accuracy, weak-note sample thresholds, daily summary, trend, streaks,
+  personal bests, review scheduling
+- Import validation (shape, ranges, duplicates, orphan results, unsupported version, accidentals)
+- Settings/session persistence, active-session save/resume, reset, export/import replacement
 - Note pitch mapping (MIDI/frequency) and piano oscillator scheduling
 - Language catalogue completeness, interpolation, plural forms
 - UI: configure and finish a 10-question session, note playback tap, keyboard input mode,
-  duplicate-submit prevention, English ↔ Vietnamese switching and persistence, settings
-  persistence after remount, reset requiring confirmation
+  duplicate-submit prevention, English ↔ Vietnamese switching and persistence, solfège labels,
+  saved presets, printable worksheet, ear training, time attack, resume, reset confirmation
 
 Manual checks performed in a production build at desktop and narrow widths: setup, treble/bass
 rendering, ledger lines, multiple choice and keyboard answering, feedback, summary, progress,
@@ -192,8 +240,9 @@ settings, light/dark themes, and offline reload.
 
 ## Behavior decisions (documented ambiguities)
 
-- **Reload during a session:** the in-progress session is discarded; only completed sessions are
-  saved. Quitting early also discards the current session after confirmation.
+- **Reload during a session:** the in-progress session is saved after each answer and offered for
+  resume on the Practice screen. Discarding or finishing clears the snapshot; only completed
+  sessions are stored in history.
 - **Unlimited sessions:** a "Finish" action completes and saves the session with the answered
   questions once at least one question has been answered.
 - **Default range:** positions 0–8 (inside the five lines/four spaces), matching "no ledger lines
@@ -208,16 +257,22 @@ settings, light/dark themes, and offline reload.
 
 ## Known limitations / deferred P1–P2
 
-- No timed/speed-training mode or speed score.
-- No progress trend charts (recent sessions and per-note tables are shown instead).
+- Key signatures cover major and relative-minor keys; modal keys are not offered.
+- Instrument profiles are written-range presets; playback transposition supports common
+  Bb/Eb/F/A instruments but there is no custom or per-instrument transposition editor.
+- Microphone input is a standalone pitch-check tool, not a scored answer mode.
+- Melody reading covers three-note pitch sequences; rhythm, rests, timing and longer melodies are
+  not implemented.
+- No interval/chord recognition.
+- Ear training covers single-note identification, not a full curriculum.
+- No microphone pitch detection.
+- No progress filters by session mode (ear training vs reading).
 - No explicit low/middle/high region chips; the custom lowest/highest note selectors cover the same
   need.
-- No accidentals, key signatures, rests, rhythms, multi-note sequences, ear training, or
-  instrument transposition (V2/V3 scope).
-- Session review lists missed questions but does not replay them as a new set.
 - No JSON merge import; import replaces data after validation and confirmation.
 - Import validation error details are currently shown in English technical language in both UI
   languages; the surrounding headings and actions are translated.
-- Note playback uses a synthesized piano-like timbre, not a sampled concert piano.
+- Note playback uses recorded piano samples for natural notes and a synthesized piano-like timbre
+  for accidentals (the sample pack has no accidentals).
 
 See `IMPLEMENTATION_REPORT.md` for the requirement-by-requirement summary.

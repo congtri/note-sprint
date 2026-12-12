@@ -24,6 +24,7 @@ function makeSession(id: string, startedAt: string): PracticeSession {
     noteRange: { min: 0, max: 8 },
     questionCount: 10,
     answerMode: 'multiple-choice',
+    timeLimitSec: 0,
     correctCount: 1,
     answeredCount: 1,
     accuracy: 1,

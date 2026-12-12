@@ -57,6 +57,9 @@ export function getPianoSampleUrl(
   note: Note,
   randomValue: number = Math.random(),
 ): string | null {
+  // The bundled pack only contains natural notes; accidentals use the synth
+  // so the pitch stays correct instead of playing a neighbouring sample.
+  if (note.accidental) return null;
   const files = PIANO_SAMPLE_FILES[`${note.letter}${note.octave}`];
   if (!files || files.length === 0) return null;
   const file =

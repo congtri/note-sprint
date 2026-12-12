@@ -4,10 +4,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const OUT_DIR = new URL('../public/icons/', import.meta.url);
 mkdirSync(OUT_DIR, { recursive: true });
 
-const BG = [13, 27, 62, 255];
-const CIRCLE = [29, 78, 216, 255];
-const INK = [244, 248, 255, 255];
-const STAFF = [244, 248, 255, 90];
+const BG = [16, 19, 29, 255];
+const CIRCLE = [91, 92, 226, 255];
+const INK = [248, 250, 252, 255];
+const STAFF = [248, 250, 252, 90];
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);

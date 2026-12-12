@@ -21,9 +21,25 @@ export default defineConfig({
         scope: base,
         display: 'standalone',
         orientation: 'portrait-primary',
-        theme_color: '#0f172a',
-        background_color: '#f8fafc',
+        theme_color: '#f2f4f8',
+        background_color: '#f2f4f8',
         categories: ['education', 'music'],
+        shortcuts: [
+          {
+            name: 'Start practice',
+            short_name: 'Practice',
+            description: 'Open the practice setup',
+            url: `${base}?page=practice`,
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+          {
+            name: 'View progress',
+            short_name: 'Progress',
+            description: 'See accuracy, trend and weak notes',
+            url: `${base}?page=progress`,
+            icons: [{ src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
+          },
+        ],
         icons: [
           { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

@@ -39,7 +39,14 @@ export function Dialog({ open, title, children, onClose }: DialogProps) {
         if (event.target === event.currentTarget) onClose();
       }}
     >
-      <div className="dialog" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={panelRef}>
+      <div
+        className="dialog glass-primary"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        tabIndex={-1}
+        ref={panelRef}
+      >
         <h2 className="dialog-title">{title}</h2>
         {children}
       </div>

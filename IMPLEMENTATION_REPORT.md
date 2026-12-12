@@ -11,6 +11,18 @@ listed at the end.
   dashboard-style practice setup with "Start practice", responsive layout, and empty states.
 - APP-006: today's questions/accuracy/session count shown on the practice screen.
 
+## Design system (iOS 26 Liquid Glass inspired)
+
+- `DESIGN_RULES.md` defines the visual direction. The UI uses centralized color, glass, radius,
+  shadow, motion and layout tokens in `src/styles/global.css`.
+- Glass is selective: sticky header, mobile floating bottom navigation, session toolbar, Progress
+  stat/weak-note panels, update banner and dialogs. The notation sheet, settings cards and long-form
+  content remain opaque for stable reading.
+- Navigation uses three consistent line icons plus visible labels, with a tinted glass active state.
+- Binary settings use switches; exclusive options use segmented glass controls.
+- Solid-color fallbacks are provided for browsers without `backdrop-filter` and for reduced
+  transparency/motion preferences. Lighthouse accessibility is 1.0 in light and dark themes.
+
 ## Practice configuration
 
 - CFG-001…006: treble/bass/both, 10/20/50/unlimited, multiple choice/keyboard, custom note range
@@ -42,7 +54,9 @@ listed at the end.
 - FB-001…008: immediate textual + icon + color feedback, correct answer on misses, accuracy, average
   response time, longest streak, summary at completion, no double counting.
 - FB-009 (P1): optional sound feedback keeps failing silently if audio is unavailable; off by default.
-- FB-010 (P1): timed/speed score not implemented.
+- FB-010 (P1): configurable per-question time limit (off/5/10/15/30 s). A countdown is shown while
+  answering; running out of time scores the question wrong and reveals the correct note. A separate
+  speed score is not implemented.
 
 ## Progress and history
 
@@ -86,8 +100,10 @@ listed at the end.
 
 ## Verification
 
-- `npm test`: 8 files, 75 tests passing (music mapping, generator balance, scoring, progress,
-  validation, storage, UI flows).
+- `npm test`: 12 files, 140 tests passing (music mapping, accidentals, key signatures, instrument
+  ranges, transposition, pitch detection, melody sequences, generator balance, scoring, timed and
+  time-attack sessions, progress, review scheduling, validation, storage, active-session resume,
+  UI flows).
 - `npm run typecheck`: clean.
 - `npm run build`: production build succeeds; PWA plugin precaches 14 entries.
 - Manual production-build checks with browser tooling: setup, treble/bass rendering, ledger lines,
@@ -97,14 +113,48 @@ listed at the end.
 - Lighthouse/device matrix not run automatically; layout was checked at desktop and narrow widths
   using CSS breakpoints (720 px, 460 px, 360 px) and a 320 px minimum content width.
 
+## v1.2 feature additions
+
+- **Practice modes:** fixed question sets or 30/60/120-second time attacks with a
+  correct-per-minute summary score. The setup remembers both the mode and length.
+- **Accidentals and key signatures:** naturals only, sharps, flats, or mixed, plus all 30 major and
+  relative-minor key signatures. Notes render with VexFlow accidentals or a key signature, answers
+  include the accidental (`C#4`, `Db4`), progress groups accidentals separately, and
+  weak-note/review targets preserve them. Natural-note piano samples are used where available;
+  accidentals use the synth so the pitch is correct.
+- **Ear training:** a third answer mode hides the staff, plays the note on start/next, and reveals
+  the notation after answering. A replay button is always available.
+- **Resume sessions:** a single `activeSession` snapshot is written after each answer; after a
+  reload the Practice screen offers Resume or Discard. Finishing or discarding clears it.
+- **Progress additions:** 14-day accuracy/question trend chart, personal bests (with a minimum
+  sample), practice-day streaks, daily question goal, and a derived spaced-review list of due
+  notes with a one-tap review session.
+- **Practice additions:** replay missed questions as a new targeted set, drill a single note from
+  the per-note table, named saved presets, instrument written-range presets, auto-advance after a
+  correct answer, and a printable 20-question worksheet with an answer key.
+- **Display options:** letter names or Vietnamese solfège (Đô, Rê, Mi…), persisted with settings.
+- **Minor keys:** key selection now covers 15 major and 15 relative-minor keys, grouped in the
+  selector; the same accidental maps are used for the staff.
+- **Pitch check:** a microphone tool that displays a note and verifies a steady played/sung pitch,
+  with live detected note, cents meter and reference playback. It is not part of scored sessions.
+- **Melody reading:** a three-note, single-clef reading drill with ordered text answers, playback
+  and per-note feedback. Rhythm/timing is deliberately out of scope for now.
+- **Playback transposition:** choose concert pitch, Bb (−2), Eb (−9), F (−7), A (−3) or tenor sax
+  (−14). Notation and answers remain written pitch; playback, ear training and pitch matching use
+  concert pitch.
+- **PWA shortcuts:** Practice and Progress shortcuts in the manifest.
+
 ## Deferred / not implemented
 
-- Octave-identification answers (P1)
-- Timed/speed training and speed score (P1)
-- Progress trend charts (P1)
-- Region chips (superseded by custom range), session replay set (review list implemented)
-- Accidentals, key signatures, rhythm, multi-note notation (P2/future)
-- Spaced repetition, instrument modes, ear training (future roadmap)
+- Modal key signatures (major and relative-minor keys are supported).
+- Rhythm, rests, timing and longer multi-note sequences/melodies in scored practice; the melody
+  tool covers three quarter notes only.
+- Interval and chord recognition.
+- Microphone pitch detection as a scored answer mode (the Pitch check tool is standalone).
+- Custom/per-instrument transposition beyond the listed presets.
+- Region chips (superseded by custom range).
+- JSON merge import (replace-only remains).
+- Progress filters by session/answer mode.
 
 ## Notable decisions
 

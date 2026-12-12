@@ -2,27 +2,56 @@ import {
   DEFAULT_NOTE_RANGE,
   MAX_STAFF_POSITION,
   MIN_STAFF_POSITION,
+  applyAccidental,
   clefsForMode,
+  isAccidental,
   isSupportedStaffPosition,
+  keySignatureAccidental,
   noteAtStaffPosition,
   notesEqual,
   positionsInRange,
+  type Accidental,
   type Clef,
   type ClefMode,
+  type KeySignatureName,
   type Note,
   type NoteLetter,
   type NoteRange,
 } from './notes';
 
 export type QuestionCount = 10 | 20 | 50 | 'unlimited';
-export type AnswerMode = 'multiple-choice' | 'keyboard';
+export type AnswerMode = 'multiple-choice' | 'keyboard' | 'listening';
+/** Seconds allowed per question. 0 means untimed practice. */
+export type TimeLimitSec = 0 | 5 | 10 | 15 | 30;
+/** A fixed question set or as many questions as possible before time runs out. */
+export type SessionMode = 'questions' | 'time-attack';
+export type SessionDurationSec = 30 | 60 | 120;
+export type AccidentalMode = 'none' | 'sharps' | 'flats' | 'mixed';
 
 export const QUESTION_COUNT_OPTIONS: readonly QuestionCount[] = [10, 20, 50, 'unlimited'];
-export const ANSWER_MODES: readonly AnswerMode[] = ['multiple-choice', 'keyboard'];
+export const ANSWER_MODES: readonly AnswerMode[] = ['multiple-choice', 'keyboard', 'listening'];
+export const TIME_LIMIT_OPTIONS: readonly TimeLimitSec[] = [0, 5, 10, 15, 30];
+export const SESSION_MODES: readonly SessionMode[] = ['questions', 'time-attack'];
+export const SESSION_DURATION_OPTIONS: readonly SessionDurationSec[] = [30, 60, 120];
+export const ACCIDENTAL_MODES: readonly AccidentalMode[] = [
+  'none',
+  'sharps',
+  'flats',
+  'mixed',
+];
+
+/** Accidentals to try for each staff position. `undefined` means natural. */
+export function accidentalsForMode(mode: AccidentalMode): Array<Accidental | undefined> {
+  if (mode === 'sharps') return [undefined, '#'];
+  if (mode === 'flats') return [undefined, 'b'];
+  if (mode === 'mixed') return [undefined, '#', 'b'];
+  return [undefined];
+}
 
 export interface ExerciseTarget {
   clef: Clef;
   staffPosition: number;
+  accidental?: Accidental;
 }
 
 export interface ExerciseConfig {
@@ -30,6 +59,18 @@ export interface ExerciseConfig {
   noteRange: NoteRange;
   questionCount: QuestionCount;
   answerMode: AnswerMode;
+  /** Seconds allowed per question; 0 means untimed. */
+  timeLimitSec: TimeLimitSec;
+  /** Fixed question set (default) or a timed sprint. */
+  sessionMode: SessionMode;
+  /** Sprint length, used only when sessionMode is 'time-attack'. */
+  sessionDurationSec: SessionDurationSec;
+  /** Whether generated notes include sharps, flats or both. */
+  accidentalMode: AccidentalMode;
+  /** Key signature applied to the staff; C major means no key accidentals. */
+  keySignature: KeySignatureName;
+  /** Written-to-concert semitone offset for playback and pitch checks. */
+  transposition: number;
   /**
    * Optional explicit targets (for example weak-note practice). When present
    * and valid, these are used instead of expanding clefMode/noteRange.
@@ -49,10 +90,12 @@ export interface Question {
 
 export interface QuestionResult {
   question: Question;
-  userAnswer: Note;
+  /** Null when the per-question time limit expired before an answer. */
+  userAnswer: Note | null;
   isCorrect: boolean;
   responseTimeMs: number;
   answeredAt: string;
+  timedOut: boolean;
 }
 
 export interface SessionSummary {
@@ -69,6 +112,12 @@ export const DEFAULT_EXERCISE_CONFIG: ExerciseConfig = {
   noteRange: DEFAULT_NOTE_RANGE,
   questionCount: 20,
   answerMode: 'multiple-choice',
+  timeLimitSec: 0,
+  sessionMode: 'questions',
+  sessionDurationSec: 60,
+  accidentalMode: 'none',
+  keySignature: 'C',
+  transposition: 0,
 };
 
 export type Rng = () => number;
@@ -99,17 +148,45 @@ export function buildTargetPool(config: ExerciseConfig): ExerciseTarget[] {
     const targets: ExerciseTarget[] = [];
     for (const target of config.targets) {
       if (!isSupportedStaffPosition(target.staffPosition)) continue;
-      const key = `${target.clef}:${target.staffPosition}`;
+      if (target.accidental !== undefined && !isAccidental(target.accidental)) continue;
+      const key = `${target.clef}:${target.staffPosition}:${target.accidental ?? ''}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      targets.push({ clef: target.clef, staffPosition: target.staffPosition });
+      targets.push({
+        clef: target.clef,
+        staffPosition: target.staffPosition,
+        ...(target.accidental ? { accidental: target.accidental } : {}),
+      });
     }
     if (targets.length > 0) return targets;
   }
 
   const positions = positionsInRange(config.noteRange);
-  return clefsForMode(config.clefMode).flatMap((clef) =>
-    positions.map((staffPosition) => ({ clef, staffPosition })),
+  const clefs = clefsForMode(config.clefMode);
+
+  if (config.keySignature !== 'C') {
+    return clefs.flatMap((clef) =>
+      positions.map((staffPosition) => {
+        const base = noteAtStaffPosition(staffPosition, clef);
+        const accidental = keySignatureAccidental(config.keySignature, base.letter);
+        return {
+          clef,
+          staffPosition,
+          ...(accidental ? { accidental } : {}),
+        };
+      }),
+    );
+  }
+
+  const accidentals = accidentalsForMode(config.accidentalMode);
+  return clefs.flatMap((clef) =>
+    positions.flatMap((staffPosition) =>
+      accidentals.map((accidental) => ({
+        clef,
+        staffPosition,
+        ...(accidental ? { accidental } : {}),
+      })),
+    ),
   );
 }
 
@@ -120,13 +197,12 @@ export interface QuestionGenerator {
 }
 
 function noteKey(note: Note): string {
-  return `${note.letter}${note.octave}`;
+  return `${note.letter}${note.accidental ?? ''}${note.octave}`;
 }
 
 /**
  * Builds six multiple-choice options: the correct note plus nearby notes for
- * the same clef. Notes inside the configured range are preferred, with notes
- * from the rest of the staff filling in when the range is narrow.
+ * the same clef, following the configured accidental mode.
  */
 function buildChoices(
   correct: Note,
@@ -134,14 +210,27 @@ function buildChoices(
   config: ExerciseConfig,
   rng: Rng,
 ): Note[] {
-  const inRange = positionsInRange(config.noteRange).map((position) =>
-    noteAtStaffPosition(position, clef),
-  );
+  const accidentals = accidentalsForMode(config.accidentalMode);
+  const notesForPositions = (positions: number[]): Note[] =>
+    positions.flatMap((position) => {
+      const base = noteAtStaffPosition(position, clef);
+      if (config.keySignature !== 'C') {
+        return [
+          applyAccidental(
+            base,
+            keySignatureAccidental(config.keySignature, base.letter),
+          ),
+        ];
+      }
+      return accidentals.map((accidental) => applyAccidental(base, accidental));
+    });
+
+  const inRange = notesForPositions(positionsInRange(config.noteRange));
   const allPositions: number[] = [];
   for (let position = MIN_STAFF_POSITION; position <= MAX_STAFF_POSITION; position += 1) {
     allPositions.push(position);
   }
-  const fallback = allPositions.map((position) => noteAtStaffPosition(position, clef));
+  const fallback = notesForPositions(allPositions);
 
   const seen = new Set([noteKey(correct)]);
   const distractors: Note[] = [];
@@ -173,7 +262,8 @@ export function createQuestionGenerator(
   let bag: ExerciseTarget[] = [];
   let lastKey: string | null = null;
 
-  const keyOf = (target: ExerciseTarget) => `${target.clef}:${target.staffPosition}`;
+  const keyOf = (target: ExerciseTarget) =>
+    `${target.clef}:${target.staffPosition}:${target.accidental ?? ''}`;
 
   const refill = () => {
     bag = shuffle(pool, rng);
@@ -192,7 +282,10 @@ export function createQuestionGenerator(
       if (bag.length === 0) refill();
       const target = bag.pop() as ExerciseTarget;
       lastKey = keyOf(target);
-      const note = noteAtStaffPosition(target.staffPosition, target.clef);
+      const note = applyAccidental(
+        noteAtStaffPosition(target.staffPosition, target.clef),
+        target.accidental,
+      );
       return {
         id: createId(),
         clef: target.clef,
@@ -204,13 +297,81 @@ export function createQuestionGenerator(
   };
 }
 
-/** Accepts a note name with octave, case-insensitive (for example "a4"). */
+/**
+ * Builds a fixed worksheet from the current setup. Targets (weak-note focus)
+ * are intentionally ignored so a worksheet always covers the chosen range.
+ */
+export function createWorksheetQuestions(
+  config: ExerciseConfig,
+  count = 20,
+  rng: Rng = Math.random,
+): Question[] {
+  const safeCount = Math.max(1, Math.min(50, Math.round(count)));
+  const generator = createQuestionGenerator(
+    { ...config, questionCount: 'unlimited', targets: undefined },
+    rng,
+  );
+  return Array.from({ length: safeCount }, () => generator.next());
+}
+
+export interface NoteSequence {
+  clef: Clef;
+  notes: Note[];
+}
+
+/**
+ * Short melody-reading drill: all notes share one clef so they can be drawn
+ * on a single staff. Rhythm is not part of this drill yet.
+ */
+export function createNoteSequence(
+  config: ExerciseConfig,
+  length = 3,
+  rng: Rng = Math.random,
+): NoteSequence {
+  const safeLength = Math.max(2, Math.min(8, Math.round(length)));
+  const clef: Clef =
+    config.clefMode === 'both'
+      ? rng() < 0.5
+        ? 'treble'
+        : 'bass'
+      : config.clefMode;
+  const generator = createQuestionGenerator(
+    {
+      ...config,
+      clefMode: clef,
+      questionCount: 'unlimited',
+      sessionMode: 'questions',
+      targets: undefined,
+    },
+    rng,
+  );
+  return {
+    clef,
+    notes: Array.from({ length: safeLength }, () => generator.next().note),
+  };
+}
+
+/** Parses whitespace-separated answers into a fixed-length slot list. */
+export function parseNoteSequence(
+  raw: string,
+  length: number,
+): Array<Note | null> {
+  const parts = raw.trim().split(/\s+/).filter(Boolean);
+  return Array.from({ length }, (_, index) =>
+    parts[index] ? parseNoteAnswer(parts[index] as string) : null,
+  );
+}
+
+/** Accepts a note name with octave, case-insensitive (for example "a4", "C#4", "Db4"). */
 export function parseNoteAnswer(raw: string): Note | null {
-  const match = /^\s*([A-Ga-g])([0-9])\s*$/.exec(raw);
+  const match = /^\s*([A-Ga-g])([#b]?)([0-9])\s*$/.exec(raw);
   if (!match) return null;
   return {
     letter: (match[1] as string).toUpperCase() as NoteLetter,
-    octave: Number(match[2]),
+    ...(match[2] === '#' || match[2] === 'b'
+      ? { accidental: match[2] as Accidental }
+      : {}),
+    octave: Number(match[3]),
   };
 }
 

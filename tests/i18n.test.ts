@@ -32,5 +32,8 @@ describe('message catalogue', () => {
     expect(translatePlural('en', 'practice.sessions', 1)).toBe('1 session');
     expect(translatePlural('en', 'practice.sessions', 3)).toBe('3 sessions');
     expect(translatePlural('vi', 'practice.sessions', 3)).toBe('3 phiên');
+    expect(translatePlural('en', 'practice.todaySummary', 3, { accuracy: 80 })).toBe(
+      '3 questions · 80% correct',
+    );
   });
 });
