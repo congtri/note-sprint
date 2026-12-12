@@ -58,6 +58,13 @@ describe('settings persistence', () => {
     const settings = await getSettings();
     expect(settings.defaultClef).toBe('treble');
     expect(settings.theme).toBe('system');
+    expect(settings.language).toBe('en');
+  });
+
+  it('persists the Vietnamese language preference', async () => {
+    const initial = await getSettings();
+    await saveSettings({ ...initial, language: 'vi' });
+    expect((await getSettings()).language).toBe('vi');
   });
 
   it('persists changes with an updated timestamp', async () => {

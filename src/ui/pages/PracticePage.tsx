@@ -1,13 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ANSWER_MODE_LABELS,
-  type ExerciseConfig,
-} from '../../domain/exercise';
-import {
-  CLEF_LABELS,
-  formatNote,
-  type NoteLetter,
-} from '../../domain/notes';
+import type { ExerciseConfig } from '../../domain/exercise';
+import { formatNote, type NoteLetter } from '../../domain/notes';
 import {
   calculateDailySummary,
   type WeakNoteTarget,
@@ -17,12 +10,13 @@ import type {
   PracticeQuestionResultRecord,
   PracticeSession,
 } from '../../storage/types';
+import { useI18n } from '../../i18n/I18nContext';
 import { ConfirmDialog } from '../components/Dialog';
 import { ExerciseConfigFields } from '../components/ExerciseConfigFields';
 import { ProgressBar } from '../components/ProgressBar';
 import { Staff } from '../components/Staff';
 import { usePracticeSession } from '../hooks/usePracticeSession';
-import { playFeedbackSound } from '../sound';
+import { playFeedbackSound, playPianoNote } from '../sound';
 
 const LETTERS: readonly NoteLetter[] = ['A', 'B', 'C', 'D', 'E', 'F', 'G'];
 
@@ -72,6 +66,7 @@ export function PracticePage({
   const [confirmQuit, setConfirmQuit] = useState(false);
   const answerInputRef = useRef<HTMLInputElement>(null);
 
+  const { t, tp } = useI18n();
   const session = usePracticeSession(onSaveSession);
   const { phase, config, question, feedback, summary, answeredCount } = session;
 
@@ -165,7 +160,7 @@ export function PracticePage({
       });
       if (weakTargets) onClearWeakTargets();
     } catch {
-      setStartError('The selected range does not contain any notes.');
+      setStartError('rangeEmpty');
     }
   };
 
@@ -201,10 +196,15 @@ export function PracticePage({
           <div className="session-meta">
             <span className="session-count">
               {isUnlimited
-                ? `${answeredCount} answered`
-                : `${Math.min(answeredCount, total ?? 0)} / ${total} answered`}
+                ? t('session.answeredUnlimited', { answered: answeredCount })
+                : t('session.answeredProgress', {
+                    answered: Math.min(answeredCount, total ?? 0),
+                    total: total ?? 0,
+                  })}
             </span>
-            <span className="session-clef">{CLEF_LABELS[question.clef]}</span>
+            <span className="session-clef">
+              {question.clef === 'treble' ? t('clef.label.treble') : t('clef.label.bass')}
+            </span>
           </div>
           <div className="session-actions">
             {isUnlimited && answeredCount > 0 && (
@@ -213,11 +213,11 @@ export function PracticePage({
                 className="btn btn-ghost btn-small"
                 onClick={() => void session.finish()}
               >
-                Finish
+                {t('session.finish')}
               </button>
             )}
             <button type="button" className="btn btn-ghost btn-small" onClick={handleQuit}>
-              Quit
+              {t('session.quit')}
             </button>
           </div>
         </div>
@@ -226,28 +226,42 @@ export function PracticePage({
           <ProgressBar
             value={answeredCount}
             max={total}
-            label={`Session progress: ${answeredCount} of ${total}`}
+            label={t('session.progressLabel', { answered: answeredCount, total })}
           />
         ) : (
           <ProgressBar
             value={answeredCount}
             max={Math.max(answeredCount, 1)}
-            label={`Session progress: ${answeredCount} answered`}
+            label={t('session.progressLabelUnlimited', { answered: answeredCount })}
           />
         )}
 
-        <div className="staff-card">
+        <div
+          className="staff-card staff-play"
+          role="button"
+          tabIndex={0}
+          onClick={() => playPianoNote(question.note)}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault();
+              event.stopPropagation();
+              playPianoNote(question.note);
+            }
+          }}
+          aria-label={t('staff.playNote', { note: formatNote(question.note) })}
+        >
           <Staff clef={question.clef} note={question.note} theme={theme} />
+          <span className="staff-tap-hint">{t('staff.tapHint')}</span>
         </div>
 
         <div className="answer-area">
           <h2 className="question-heading">
-            Which note is this?
+            {t('session.question')}
             <span className="keyboard-hint">A–G</span>
           </h2>
 
           {config.answerMode === 'multiple-choice' ? (
-            <div className="answer-grid" role="group" aria-label="Answer choices">
+            <div className="answer-grid" role="group" aria-label={t('session.answerChoices')}>
               {LETTERS.map((letter) => (
                 <button
                   key={letter}
@@ -255,7 +269,7 @@ export function PracticePage({
                   className={answerButtonClass(letter)}
                   onClick={() => handleAnswer(letter)}
                   disabled={feedback !== null}
-                  aria-label={`Answer ${letter}`}
+                  aria-label={t('session.answerOption', { letter })}
                 >
                   {letter}
                 </button>
@@ -264,7 +278,7 @@ export function PracticePage({
           ) : (
             <div className="keyboard-answer">
               <label className="sr-only" htmlFor="note-letter-input">
-                Note letter, A to G
+                {t('session.noteLetterLabel')}
               </label>
               <input
                 id="note-letter-input"
@@ -285,7 +299,7 @@ export function PracticePage({
                   if (letter.length === 1) handleAnswer(letter);
                 }}
               />
-              <div className="answer-grid answer-grid-compact" role="group" aria-label="Answer choices">
+              <div className="answer-grid answer-grid-compact" role="group" aria-label={t('session.answerChoices')}>
                 {LETTERS.map((letter) => (
                   <button
                     key={letter}
@@ -293,7 +307,7 @@ export function PracticePage({
                     className={answerButtonClass(letter)}
                     onClick={() => handleAnswer(letter)}
                     disabled={feedback !== null}
-                    aria-label={`Answer ${letter}`}
+                    aria-label={t('session.answerOption', { letter })}
                   >
                     {letter}
                   </button>
@@ -308,11 +322,15 @@ export function PracticePage({
             <div
               className={`feedback ${feedback.isCorrect ? 'is-correct' : 'is-wrong'}`}
             >
-              <strong>{feedback.isCorrect ? '✓ Correct' : '✗ Not quite'}</strong>
+              <strong>
+                {feedback.isCorrect ? t('session.correct') : t('session.wrong')}
+              </strong>
               <span>
                 {feedback.isCorrect
-                  ? `That is ${feedback.question.note.letter}.`
-                  : `Correct answer: ${formatNote(feedback.question.note)}.`}
+                  ? t('session.correctDetail', { letter: feedback.question.note.letter })
+                  : t('session.correctAnswer', {
+                      note: formatNote(feedback.question.note),
+                    })}
               </span>
             </div>
           )}
@@ -326,16 +344,16 @@ export function PracticePage({
               onClick={() => session.next()}
               autoFocus
             >
-              {isLastQuestion ? 'See summary' : 'Next question'}
+              {isLastQuestion ? t('session.seeSummary') : t('session.next')}
             </button>
           </div>
         )}
 
         <ConfirmDialog
           open={confirmQuit}
-          title="Quit this session?"
-          message="Progress in this session will be discarded. Completed sessions already saved are kept."
-          confirmLabel="Quit session"
+          title={t('session.quitTitle')}
+          message={t('session.quitMessage')}
+          confirmLabel={t('session.quitConfirm')}
           danger
           onCancel={() => setConfirmQuit(false)}
           onConfirm={() => {
@@ -352,50 +370,57 @@ export function PracticePage({
     return (
       <section className="page practice-page">
         <div className="summary-card">
-          <p className="eyebrow">Session complete</p>
+          <p className="eyebrow">{t('summary.complete')}</p>
           <p className="summary-accuracy">
             {Math.round(summary.accuracy * 100)}
             <span>%</span>
           </p>
-          <p className="summary-caption">accuracy over {summary.answeredCount} questions</p>
+          <p className="summary-caption">
+            {tp('summary.accuracyCaption', summary.answeredCount)}
+          </p>
 
           {session.saveError && (
             <p className="alert alert-error" role="alert">
-              {session.saveError}
+              {t('summary.saveError')}
             </p>
           )}
 
           <dl className="stat-grid">
             <div>
-              <dt>Correct</dt>
+              <dt>{t('summary.correct')}</dt>
               <dd>
                 {summary.correctCount} / {summary.answeredCount}
               </dd>
             </div>
             <div>
-              <dt>Avg. response</dt>
+              <dt>{t('summary.avgResponse')}</dt>
               <dd>{formatMs(summary.averageResponseTimeMs)}</dd>
             </div>
             <div>
-              <dt>Longest streak</dt>
+              <dt>{t('summary.longestStreak')}</dt>
               <dd>{summary.longestStreak}</dd>
             </div>
             <div>
-              <dt>Mode</dt>
-              <dd>{ANSWER_MODE_LABELS[config.answerMode]}</dd>
+              <dt>{t('summary.mode')}</dt>
+              <dd>{config.answerMode === 'keyboard' ? t('answerMode.keyboard') : t('answerMode.multipleChoice')}</dd>
             </div>
           </dl>
 
           {missed.length > 0 && (
             <details className="review">
-              <summary>Review {missed.length} missed question{missed.length === 1 ? '' : 's'}</summary>
+              <summary>{tp('summary.review', missed.length)}</summary>
               <ul className="review-list">
                 {missed.map((result) => (
                   <li key={result.question.id}>
                     <span className="review-note">{formatNote(result.question.note)}</span>
                     <span className="review-meta">
-                      {CLEF_LABELS[result.question.clef]} · you answered{' '}
-                      {result.userAnswer}
+                      {t('summary.clefYouAnswered', {
+                        clef:
+                          result.question.clef === 'treble'
+                            ? t('clef.label.treble')
+                            : t('clef.label.bass'),
+                        answer: result.userAnswer,
+                      })}
                     </span>
                   </li>
                 ))}
@@ -405,13 +430,13 @@ export function PracticePage({
 
           <div className="summary-actions">
             <button type="button" className="btn btn-primary" onClick={handlePracticeAgain}>
-              Practice again
+              {t('summary.practiceAgain')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={handleBackToSetup}>
-              Back to setup
+              {t('summary.backToSetup')}
             </button>
             <button type="button" className="btn btn-ghost" onClick={onViewProgress}>
-              View progress
+              {t('summary.viewProgress')}
             </button>
           </div>
         </div>
@@ -422,37 +447,35 @@ export function PracticePage({
   return (
     <section className="page practice-page">
       <header className="page-heading">
-        <h1>Practice</h1>
-        <p>Identify the note on the staff without counting lines.</p>
+        <h1>{t('practice.title')}</h1>
+        <p>{t('practice.subtitle')}</p>
       </header>
 
       <div className="daily-card">
         <div>
-          <p className="eyebrow">Today</p>
+          <p className="eyebrow">{t('practice.today')}</p>
           <p className="daily-value">
             {daily.questions === 0
-              ? 'No practice yet'
-              : `${daily.questions} question${daily.questions === 1 ? '' : 's'} · ${Math.round(
-                  daily.accuracy * 100,
-                )}% correct`}
+              ? t('practice.noPracticeYet')
+              : tp('practice.todaySummary', daily.questions, {
+                  accuracy: Math.round(daily.accuracy * 100),
+                })}
           </p>
         </div>
-        <span className="daily-sessions">
-          {daily.sessions} session{daily.sessions === 1 ? '' : 's'}
-        </span>
+        <span className="daily-sessions">{tp('practice.sessions', daily.sessions)}</span>
       </div>
 
       <div className="card config-card">
         <div className="card-heading">
-          <h2>Set up your session</h2>
-          <p>Untimed practice. Change anything below before you start.</p>
+          <h2>{t('practice.setupTitle')}</h2>
+          <p>{t('practice.setupSubtitle')}</p>
         </div>
 
         {weakTargets && weakTargets.length > 0 && (
           <div className="weak-banner">
             <div>
-              <strong>Weak-note focus active</strong>
-              <p>{weakTargets.length} targeted note{weakTargets.length === 1 ? '' : 's'} from your history.</p>
+              <strong>{t('practice.weakFocus')}</strong>
+              <p>{tp('practice.weakFocus', weakTargets.length)}</p>
             </div>
             <button
               type="button"
@@ -462,7 +485,7 @@ export function PracticePage({
                 setDraft((previous) => ({ ...previous, targets: undefined }));
               }}
             >
-              Clear
+              {t('practice.clear')}
             </button>
           </div>
         )}
@@ -471,15 +494,15 @@ export function PracticePage({
 
         {startError && (
           <p className="alert alert-error" role="alert">
-            {startError}
+            {t('practice.rangeEmpty')}
           </p>
         )}
 
         <button type="button" className="btn btn-primary btn-large btn-block" onClick={handleStart}>
-          Start practice
+          {t('practice.start')}
         </button>
         <p className="field-hint centered">
-          Press A–G to answer, Enter for the next question.
+          {t('practice.footerHint')}
         </p>
       </div>
     </section>

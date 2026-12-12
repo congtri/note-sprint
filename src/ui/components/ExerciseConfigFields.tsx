@@ -1,12 +1,10 @@
 import {
-  ANSWER_MODE_LABELS,
   ANSWER_MODES,
   QUESTION_COUNT_OPTIONS,
   type AnswerMode,
   type QuestionCount,
 } from '../../domain/exercise';
 import {
-  CLEF_MODE_LABELS,
   MAX_STAFF_POSITION,
   MIN_STAFF_POSITION,
   RANGE_PRESETS,
@@ -14,7 +12,10 @@ import {
   rangePresetId,
   type ClefMode,
   type NoteRange,
+  type RangePresetId,
 } from '../../domain/notes';
+import { useI18n } from '../../i18n/I18nContext';
+import type { MessageKey } from '../../i18n/messages';
 
 export interface ConfigFieldsValue {
   clefMode: ClefMode;
@@ -35,6 +36,23 @@ const POSITIONS: readonly number[] = Array.from(
   (_, index) => MIN_STAFF_POSITION + index,
 );
 
+const CLEF_KEYS: Record<ClefMode, MessageKey> = {
+  treble: 'clef.treble',
+  bass: 'clef.bass',
+  both: 'clef.both',
+};
+
+const ANSWER_MODE_KEYS: Record<AnswerMode, MessageKey> = {
+  'multiple-choice': 'answerMode.multipleChoice',
+  keyboard: 'answerMode.keyboard',
+};
+
+const RANGE_PRESET_KEYS: Record<RangePresetId, MessageKey> = {
+  staff: 'rangePreset.staff',
+  'one-ledger': 'rangePreset.oneLedger',
+  'two-ledger': 'rangePreset.twoLedger',
+};
+
 function positionLabel(position: number, mode: ClefMode): string {
   if (mode === 'both') {
     return `${formatStaffPosition(position, 'treble')} / ${formatStaffPosition(position, 'bass')}`;
@@ -42,8 +60,8 @@ function positionLabel(position: number, mode: ClefMode): string {
   return formatStaffPosition(position, mode);
 }
 
-function countLabel(count: QuestionCount): string {
-  return count === 'unlimited' ? 'Unlimited' : String(count);
+function countLabel(count: QuestionCount, unlimitedLabel: string): string {
+  return count === 'unlimited' ? unlimitedLabel : String(count);
 }
 
 export function ExerciseConfigFields({
@@ -51,12 +69,13 @@ export function ExerciseConfigFields({
   onChange,
   idPrefix = 'config',
 }: ExerciseConfigFieldsProps) {
+  const { t } = useI18n();
   const activePreset = rangePresetId(value.noteRange);
 
   return (
     <div className="config-fields">
       <fieldset className="field">
-        <legend>Clef</legend>
+        <legend>{t('practice.clef')}</legend>
         <div className="segmented">
           {CLEF_OPTIONS.map((clef) => (
             <label
@@ -70,14 +89,14 @@ export function ExerciseConfigFields({
                 checked={value.clefMode === clef}
                 onChange={() => onChange({ clefMode: clef })}
               />
-              <span>{CLEF_MODE_LABELS[clef]}</span>
+              <span>{t(CLEF_KEYS[clef])}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="field">
-        <legend>Note range</legend>
+        <legend>{t('practice.noteRange')}</legend>
         <div className="preset-row">
           {RANGE_PRESETS.map((preset) => (
             <button
@@ -87,13 +106,13 @@ export function ExerciseConfigFields({
               aria-pressed={activePreset === preset.id}
               onClick={() => onChange({ noteRange: { ...preset.range } })}
             >
-              {preset.label}
+              {t(RANGE_PRESET_KEYS[preset.id])}
             </button>
           ))}
         </div>
         <div className="range-selects">
           <label className="select-field">
-            <span>Lowest note</span>
+            <span>{t('practice.lowestNote')}</span>
             <select
               value={value.noteRange.min}
               onChange={(event) => {
@@ -114,7 +133,7 @@ export function ExerciseConfigFields({
             </select>
           </label>
           <label className="select-field">
-            <span>Highest note</span>
+            <span>{t('practice.highestNote')}</span>
             <select
               value={value.noteRange.max}
               onChange={(event) => {
@@ -135,11 +154,11 @@ export function ExerciseConfigFields({
             </select>
           </label>
         </div>
-        <p className="field-hint">Defaults to notes within the five lines and four spaces.</p>
+        <p className="field-hint">{t('practice.rangeHint')}</p>
       </fieldset>
 
       <fieldset className="field">
-        <legend>Questions</legend>
+        <legend>{t('practice.questions')}</legend>
         <div className="segmented">
           {QUESTION_COUNT_OPTIONS.map((count) => (
             <label
@@ -153,14 +172,14 @@ export function ExerciseConfigFields({
                 checked={value.questionCount === count}
                 onChange={() => onChange({ questionCount: count })}
               />
-              <span>{countLabel(count)}</span>
+              <span>{countLabel(count, t('questionCount.unlimited'))}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="field">
-        <legend>Answer mode</legend>
+        <legend>{t('practice.answerMode')}</legend>
         <div className="segmented">
           {ANSWER_MODES.map((mode) => (
             <label
@@ -174,14 +193,14 @@ export function ExerciseConfigFields({
                 checked={value.answerMode === mode}
                 onChange={() => onChange({ answerMode: mode })}
               />
-              <span>{ANSWER_MODE_LABELS[mode]}</span>
+              <span>{t(ANSWER_MODE_KEYS[mode])}</span>
             </label>
           ))}
         </div>
         <p className="field-hint">
           {value.answerMode === 'keyboard'
-            ? 'Type A–G on your keyboard (or use the letter keys on screen).'
-            : 'Choose the note letter from seven answer buttons.'}
+            ? t('practice.modeHintKeyboard')
+            : t('practice.modeHintMultipleChoice')}
         </p>
       </fieldset>
     </div>

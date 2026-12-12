@@ -79,6 +79,26 @@ export function formatStaffPosition(position: number, clef: Clef): string {
   return formatNote(noteAtStaffPosition(position, clef));
 }
 
+const SEMITONES_FROM_C: Record<NoteLetter, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
+
+/** MIDI note number (C4 = 60, A4 = 69). */
+export function noteToMidi(note: Note): number {
+  return (note.octave + 1) * 12 + SEMITONES_FROM_C[note.letter];
+}
+
+/** Equal-temperament frequency in Hz (A4 = 440 Hz). */
+export function noteFrequency(note: Note): number {
+  return 440 * 2 ** ((noteToMidi(note) - 69) / 12);
+}
+
 export function isSupportedStaffPosition(position: number): boolean {
   return (
     Number.isInteger(position) &&
@@ -120,12 +140,11 @@ export type RangePresetId = 'staff' | 'one-ledger' | 'two-ledger';
 
 export const RANGE_PRESETS: ReadonlyArray<{
   id: RangePresetId;
-  label: string;
   range: NoteRange;
 }> = [
-  { id: 'staff', label: 'Within staff', range: { min: 0, max: 8 } },
-  { id: 'one-ledger', label: 'Staff + 1 ledger line', range: { min: -2, max: 10 } },
-  { id: 'two-ledger', label: 'Staff + 2 ledger lines', range: { min: -4, max: 12 } },
+  { id: 'staff', range: { min: 0, max: 8 } },
+  { id: 'one-ledger', range: { min: -2, max: 10 } },
+  { id: 'two-ledger', range: { min: -4, max: 12 } },
 ];
 
 export const DEFAULT_NOTE_RANGE: NoteRange = { min: 0, max: 8 };
@@ -140,14 +159,3 @@ export function rangePresetId(range: NoteRange): RangePresetId | null {
 export function clefsForMode(mode: ClefMode): Clef[] {
   return mode === 'both' ? ['treble', 'bass'] : [mode];
 }
-
-export const CLEF_LABELS: Record<Clef, string> = {
-  treble: 'Treble clef',
-  bass: 'Bass clef',
-};
-
-export const CLEF_MODE_LABELS: Record<ClefMode, string> = {
-  treble: 'Treble',
-  bass: 'Bass',
-  both: 'Both',
-};

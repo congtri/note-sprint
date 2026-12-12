@@ -58,6 +58,8 @@ listed at the end.
 - SET-001/002: settings persist; reset requires explicit confirmation and resets history + settings.
 - SET-003/004: JSON export and validated, confirmed import (replace only).
 - SET-005/006: reduced-motion preference plus OS media query; light/dark/system themes.
+- Added language setting (English / Tiếng Việt), persisted with settings; full UI, aria labels,
+  document language/title, and date formatting switch immediately.
 
 ## PWA
 
@@ -65,6 +67,12 @@ listed at the end.
   precached shell/assets (including notation chunk and fonts), offline core flow and history,
   SPA offline fallback, update prompt, no network dependency for logic, HTTPS-ready static build.
 - PWA-012/013: install prompt where supported, install guidance for iOS, standalone display.
+
+## Note playback (beyond MVP scope, user-requested)
+
+- Tapping/clicking the staff card plays the current note as a synthesized piano-like tone using
+  Web Audio (offline, no samples). Uses tested MIDI/frequency conversion, is keyboard-operable,
+  and has a translated accessible label + hint.
 
 ## Accessibility / NFR
 
@@ -74,7 +82,7 @@ listed at the end.
 
 ## Verification
 
-- `npm test`: 6 files, 56 tests passing (music mapping, generator balance, scoring, progress,
+- `npm test`: 8 files, 68 tests passing (music mapping, generator balance, scoring, progress,
   validation, storage, UI flows).
 - `npm run typecheck`: clean.
 - `npm run build`: production build succeeds; PWA plugin precaches 14 entries.

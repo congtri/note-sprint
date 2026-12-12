@@ -13,6 +13,7 @@ import {
   type ClefMode,
   type NoteRange,
 } from '../domain/notes';
+import { isLanguage } from '../i18n/language';
 import { createDefaultSettings } from './defaults';
 import type {
   AppSettings,
@@ -98,6 +99,7 @@ export function parseSettings(raw: unknown): AppSettings {
 
   return {
     id: 'settings',
+    language: isLanguage(raw.language) ? raw.language : base.language,
     theme: isTheme(raw.theme) ? raw.theme : base.theme,
     defaultClef: isClefMode(raw.defaultClef) ? raw.defaultClef : base.defaultClef,
     defaultNoteRange: isNoteRange(raw.defaultNoteRange)
@@ -119,6 +121,10 @@ export function validateSettings(raw: unknown): string[] {
   const errors: string[] = [];
   if (!isRecord(raw)) return ['settings must be an object'];
   if (raw.id !== 'settings') errors.push('settings.id must be "settings"');
+  // Older exports predate the language field; accept them as English.
+  if (raw.language !== undefined && !isLanguage(raw.language)) {
+    errors.push('settings.language is invalid');
+  }
   if (!isTheme(raw.theme)) errors.push('settings.theme is invalid');
   if (!isClefMode(raw.defaultClef)) errors.push('settings.defaultClef is invalid');
   if (!isNoteRange(raw.defaultNoteRange)) errors.push('settings.defaultNoteRange is invalid');

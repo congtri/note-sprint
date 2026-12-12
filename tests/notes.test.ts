@@ -6,6 +6,8 @@ import {
   clefsForMode,
   formatStaffPosition,
   noteAtStaffPosition,
+  noteFrequency,
+  noteToMidi,
   staffPositionOf,
   type Clef,
 } from '../src/domain/notes';
@@ -78,6 +80,23 @@ describe('staff position mapping', () => {
         expect((lowerIndex + 1) % 7).toBe(upperIndex);
       }
     }
+  });
+});
+
+describe('pitch and playback frequency', () => {
+  it('converts notes to MIDI note numbers', () => {
+    expect(noteToMidi({ letter: 'C', octave: 4 })).toBe(60);
+    expect(noteToMidi({ letter: 'E', octave: 4 })).toBe(64);
+    expect(noteToMidi({ letter: 'A', octave: 4 })).toBe(69);
+    expect(noteToMidi({ letter: 'G', octave: 2 })).toBe(43);
+    expect(noteToMidi({ letter: 'C', octave: 5 })).toBe(72);
+  });
+
+  it('converts notes to equal-temperament frequencies', () => {
+    expect(noteFrequency({ letter: 'A', octave: 4 })).toBeCloseTo(440, 5);
+    expect(noteFrequency({ letter: 'C', octave: 4 })).toBeCloseTo(261.626, 2);
+    expect(noteFrequency({ letter: 'E', octave: 4 })).toBeCloseTo(329.628, 2);
+    expect(noteFrequency({ letter: 'C', octave: 5 })).toBeCloseTo(523.251, 2);
   });
 });
 

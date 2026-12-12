@@ -51,9 +51,12 @@ npm run icons      # regenerate PWA icons in public/icons
    answer mode (multiple choice or keyboard).
 2. Start practice. Answer with the on-screen buttons, or press **A–G**.
 3. Feedback is immediate; press **Enter** (or click Next) to continue.
-4. At the end, review accuracy, average response time, longest streak, and missed questions.
-5. Progress and Settings hold local history, note-by-note accuracy, weak notes, theme, sound, and
-   JSON export/import/reset.
+4. Tap/click the staff card (the rendered note) to hear its pitch as a synthesized piano tone.
+5. At the end, review accuracy, average response time, longest streak, and missed questions.
+6. Progress and Settings hold local history, note-by-note accuracy, weak notes, theme, sound,
+   language, and JSON export/import/reset.
+7. Switch the interface between English and Tiếng Việt in Settings → Language; the choice is
+   persisted locally.
 
 Practice defaults start from the settings values, and the last started configuration is remembered
 automatically.
@@ -71,10 +74,11 @@ src/
     repository.ts         settings, sessions/results, reset, export/import
     validation.ts         strict import validation + lenient local-data parsing
     types.ts, defaults.ts stored entity types and defaults
-  ui/                     React components, pages, hooks, styles
+  i18n/                   language type, English/Vietnamese messages, React context
+  ui/                     React components, pages, hooks, styles, Web Audio feedback/note synth
   pwa/UpdatePrompt.tsx    service-worker update / offline-ready prompt
   styles/global.css       responsive light/dark theme
-tests/                    note mapping, exercise, progress, validation, storage, UI flow
+tests/                    note mapping, exercise, progress, i18n, audio, storage, UI flow
 scripts/generate-icons.mjs  dependency-free PNG icon generator
 ```
 
@@ -95,6 +99,20 @@ first ledger line below, and so on.
 
 The mapping is tested in both directions, and `tests/notes.test.ts` also compares every supported
 position/clef pair with VexFlow's own line table, so renderer and domain cannot silently drift apart.
+
+## Localization
+
+All interface copy lives in `src/i18n/messages.ts` (English source of truth + Vietnamese
+dictionary). Settings → Language switches instantly and is stored with the other settings as
+`language: "en" | "vi"`; `<html lang>` and the document title follow the selection. Imported
+export files from before this field existed are treated as English.
+
+## Note playback
+
+Tapping the staff card in practice plays the current note through Web Audio using an additive
+piano-like synth (four partials, fast attack, exponential decay). It is fully offline, needs no
+sample files, plays on a user gesture, and is independent of the optional answer-feedback beep.
+`noteToMidi` / `noteFrequency` live in the music domain and are unit tested.
 
 ## Data storage
 
@@ -161,8 +179,11 @@ Covered by automated tests:
 - Progress aggregation, per-note accuracy, weak-note sample thresholds, daily summary
 - Import validation (shape, ranges, duplicates, orphan results, unsupported version)
 - Settings/session persistence, reset, export/import replacement
-- UI: configure and finish a 10-question session, keyboard input mode, duplicate-submit prevention,
-  settings persistence after remount, reset requiring confirmation
+- Note pitch mapping (MIDI/frequency) and piano oscillator scheduling
+- Language catalogue completeness, interpolation, plural forms
+- UI: configure and finish a 10-question session, note playback tap, keyboard input mode,
+  duplicate-submit prevention, English ↔ Vietnamese switching and persistence, settings
+  persistence after remount, reset requiring confirmation
 
 Manual checks performed in a production build at desktop and narrow widths: setup, treble/bass
 rendering, ledger lines, multiple choice and keyboard answering, feedback, summary, progress,
@@ -196,5 +217,8 @@ settings, light/dark themes, and offline reload.
   instrument transposition (V2/V3 scope).
 - Session review lists missed questions but does not replay them as a new set.
 - No JSON merge import; import replaces data after validation and confirmation.
+- Import validation error details are currently shown in English technical language in both UI
+  languages; the surrounding headings and actions are translated.
+- Note playback uses a synthesized piano-like timbre, not a sampled concert piano.
 
 See `IMPLEMENTATION_REPORT.md` for the requirement-by-requirement summary.

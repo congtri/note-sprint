@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import type { Clef, Note } from '../../domain/notes';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface StaffProps {
   clef: Clef;
@@ -25,6 +26,7 @@ const CENTER_X = STAVE_X + STAVE_WIDTH / 2;
  * is still precached by the service worker for offline use.
  */
 export function Staff({ clef, note, theme }: StaffProps) {
+  const { t } = useI18n();
   const hostRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -59,6 +61,9 @@ export function Staff({ clef, note, theme }: StaffProps) {
 
         const renderer = new Renderer(host, Renderer.Backends.SVG);
         renderer.resize(WIDTH, HEIGHT);
+        // VexFlow writes an inline pixel width on the container, which would
+        // defeat the responsive 100% width. Keep the SVG sizing within CSS.
+        host.style.width = '';
         const context = renderer.getContext();
         const svgElement = host.querySelector('svg');
         if (svgElement) {
@@ -112,7 +117,9 @@ export function Staff({ clef, note, theme }: StaffProps) {
       className="staff"
       ref={hostRef}
       role="img"
-      aria-label={`Musical note to identify on the ${clef} staff`}
+      aria-label={t('staff.label', {
+        clef: clef === 'treble' ? t('clef.label.treble') : t('clef.label.bass'),
+      })}
     />
   );
 }

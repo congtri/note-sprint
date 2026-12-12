@@ -18,11 +18,6 @@ export type AnswerMode = 'multiple-choice' | 'keyboard';
 export const QUESTION_COUNT_OPTIONS: readonly QuestionCount[] = [10, 20, 50, 'unlimited'];
 export const ANSWER_MODES: readonly AnswerMode[] = ['multiple-choice', 'keyboard'];
 
-export const ANSWER_MODE_LABELS: Record<AnswerMode, string> = {
-  'multiple-choice': 'Multiple choice',
-  keyboard: 'Keyboard input',
-};
-
 export interface ExerciseTarget {
   clef: Clef;
   staffPosition: number;

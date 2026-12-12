@@ -3,11 +3,13 @@ import type {
   QuestionCount,
 } from '../domain/exercise';
 import type { Clef, ClefMode, NoteLetter, NoteRange } from '../domain/notes';
+import type { Language } from '../i18n/language';
 
 export type ThemePreference = 'light' | 'dark' | 'system';
 
 export interface AppSettings {
   id: 'settings';
+  language: Language;
   theme: ThemePreference;
   defaultClef: ClefMode;
   defaultNoteRange: NoteRange;

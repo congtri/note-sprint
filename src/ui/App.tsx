@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ExerciseConfig } from '../domain/exercise';
+import { I18nProvider } from '../i18n/I18nContext';
+import { translate, type MessageKey } from '../i18n/messages';
 import type { WeakNoteTarget } from '../domain/progress';
 import { createDefaultSettings } from '../storage/defaults';
 import {
@@ -28,10 +30,10 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-const NAV_ITEMS: ReadonlyArray<{ id: Route; label: string }> = [
-  { id: 'practice', label: 'Practice' },
-  { id: 'progress', label: 'Progress' },
-  { id: 'settings', label: 'Settings' },
+const NAV_ITEMS: ReadonlyArray<{ id: Route; labelKey: MessageKey }> = [
+  { id: 'practice', labelKey: 'nav.practice' },
+  { id: 'progress', labelKey: 'nav.progress' },
+  { id: 'settings', labelKey: 'nav.settings' },
 ];
 
 export function App() {
@@ -51,6 +53,16 @@ export function App() {
   );
 
   const theme = useResolvedTheme(settings.theme, settings.reduceMotion);
+
+  const t = useCallback(
+    (key: MessageKey) => translate(settings.language, key),
+    [settings.language],
+  );
+
+  useEffect(() => {
+    document.documentElement.lang = settings.language;
+    document.title = translate(settings.language, 'app.documentTitle');
+  }, [settings.language]);
 
   const loadHistory = useCallback(async () => {
     const [nextSessions, nextResults] = await Promise.all([getSessions(), getResults()]);
@@ -158,15 +170,15 @@ export function App() {
   if (!loaded) {
     return (
       <div className="app-loading" role="status">
-        Loading Music Note Trainer…
+        {t('app.loading')}
       </div>
     );
   }
 
   return (
-    <>
+    <I18nProvider language={settings.language}>
       <a className="skip-link" href="#main">
-        Skip to content
+        {t('nav.skipToContent')}
       </a>
       <div className="app-shell">
         <header className="app-header">
@@ -175,7 +187,7 @@ export function App() {
               type="button"
               className="brand"
               onClick={() => setRoute('practice')}
-              aria-label="Music Note Trainer home"
+              aria-label={t('app.brandHome')}
             >
               <span className="brand-mark" aria-hidden="true">
                 ♪
@@ -183,7 +195,7 @@ export function App() {
               <span className="brand-name">Music Note Trainer</span>
             </button>
 
-            <nav className="app-nav" aria-label="Main navigation">
+            <nav className="app-nav" aria-label={t('nav.main')}>
               {NAV_ITEMS.map((item) => (
                 <button
                   key={item.id}
@@ -193,12 +205,12 @@ export function App() {
                   disabled={practiceActive && item.id !== 'practice'}
                   title={
                     practiceActive && item.id !== 'practice'
-                      ? 'Finish or quit your session first'
+                      ? t('nav.sessionActiveHint')
                       : undefined
                   }
                   onClick={() => setRoute(item.id)}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                 </button>
               ))}
             </nav>
@@ -242,6 +254,6 @@ export function App() {
           )}
         </main>
       </div>
-    </>
+    </I18nProvider>
   );
 }

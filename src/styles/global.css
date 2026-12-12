@@ -328,6 +328,10 @@ svg {
   border: 0;
 }
 
+.card > .field + .field {
+  margin-top: 18px;
+}
+
 .field legend {
   padding: 0;
   margin-bottom: 8px;
@@ -626,20 +630,45 @@ svg {
 }
 
 .staff-card {
-  display: flex;
-  justify-content: center;
+  display: block;
+  width: 100%;
   padding: 10px 8px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  text-align: center;
   box-shadow: var(--shadow);
 }
 
+.staff-play {
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.staff-play:hover {
+  border-color: var(--accent);
+}
+
+.staff-play:active {
+  background: var(--surface-2);
+}
+
+.staff-tap-hint {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
 .staff {
+  display: block;
   width: 100%;
+  min-width: 0;
   max-width: 660px;
-  flex: 1 1 auto;
-  aspect-ratio: 520 / 210;
+  min-height: 140px;
+  margin: 0 auto;
 }
 
 .staff svg {

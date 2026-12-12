@@ -1,4 +1,7 @@
 import { useRef, useState } from 'react';
+import { LANGUAGES, LANGUAGE_LABELS, type Language } from '../../i18n/language';
+import { useI18n } from '../../i18n/I18nContext';
+import type { MessageKey, MessageVars } from '../../i18n/messages';
 import { exportData, importData } from '../../storage/repository';
 import type { AppSettings, ExportBundle, ThemePreference } from '../../storage/types';
 import { validateImportBundle } from '../../storage/validation';
@@ -17,13 +20,18 @@ interface SettingsPageProps {
   onDataReplaced: () => Promise<void>;
 }
 
-const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
-  { value: 'system', label: 'System' },
-  { value: 'light', label: 'Light' },
-  { value: 'dark', label: 'Dark' },
+const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; labelKey: MessageKey }> = [
+  { value: 'system', labelKey: 'theme.system' },
+  { value: 'light', labelKey: 'theme.light' },
+  { value: 'dark', labelKey: 'theme.dark' },
 ];
 
 const MAX_IMPORT_BYTES = 20 * 1024 * 1024;
+
+interface StatusMessage {
+  key: MessageKey;
+  vars?: MessageVars;
+}
 
 export function SettingsPage({
   settings,
@@ -33,10 +41,11 @@ export function SettingsPage({
   onResetData,
   onDataReplaced,
 }: SettingsPageProps) {
+  const { t } = useI18n();
   const [confirmReset, setConfirmReset] = useState(false);
   const [pendingImport, setPendingImport] = useState<ExportBundle | null>(null);
   const [importErrors, setImportErrors] = useState<string[]>([]);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<StatusMessage | null>(null);
   const [busy, setBusy] = useState<'import' | 'reset' | 'export' | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -72,12 +81,13 @@ export function SettingsPage({
       anchor.click();
       anchor.remove();
       URL.revokeObjectURL(url);
-      setStatus(
-        `Exported ${bundle.sessions.length} sessions and ${bundle.results.length} answers.`,
-      );
+      setStatus({
+        key: 'settings.exported',
+        vars: { sessions: bundle.sessions.length, answers: bundle.results.length },
+      });
     } catch (error) {
       console.error(error);
-      setStatus('Export failed. Local data was not changed.');
+      setStatus({ key: 'settings.exportFailed' });
     } finally {
       setBusy(null);
     }
@@ -89,7 +99,7 @@ export function SettingsPage({
     setStatus(null);
 
     if (file.size > MAX_IMPORT_BYTES) {
-      setImportErrors(['The file is too large to be a valid export.']);
+      setImportErrors([t('settings.importTooLarge')]);
       return;
     }
 
@@ -97,7 +107,7 @@ export function SettingsPage({
     try {
       parsed = JSON.parse(await file.text());
     } catch {
-      setImportErrors(['The selected file is not valid JSON.']);
+      setImportErrors([t('settings.importInvalidJson')]);
       return;
     }
 
@@ -120,36 +130,40 @@ export function SettingsPage({
       return;
     }
     await onDataReplaced();
-    setStatus('Import complete. Local data was replaced.');
+    setStatus({ key: 'settings.importDone' });
   };
 
   const handleReset = async () => {
     setBusy('reset');
     try {
       await onResetData();
-      setStatus('All local practice data and settings were reset.');
+      setStatus({ key: 'settings.resetDone' });
     } finally {
       setBusy(null);
       setConfirmReset(false);
     }
   };
 
+  const languageChange = (language: Language) => {
+    void onUpdateSettings({ language });
+  };
+
   return (
     <section className="page">
       <header className="page-heading">
-        <h1>Settings</h1>
-        <p>Preferences and local data. Everything stays on this device.</p>
+        <h1>{t('settings.title')}</h1>
+        <p>{t('settings.subtitle')}</p>
       </header>
 
       {status && (
         <p className="alert alert-success" role="status">
-          {status}
+          {t(status.key, status.vars)}
         </p>
       )}
 
       {importErrors.length > 0 && (
         <div className="alert alert-error" role="alert">
-          <strong>Import rejected</strong>
+          <strong>{t('settings.importRejected')}</strong>
           <ul>
             {importErrors.map((error) => (
               <li key={error}>{error}</li>
@@ -160,11 +174,32 @@ export function SettingsPage({
 
       <div className="card">
         <div className="card-heading">
-          <h2>Appearance</h2>
+          <h2>{t('settings.appearance')}</h2>
         </div>
 
         <fieldset className="field">
-          <legend>Theme</legend>
+          <legend>{t('settings.language')}</legend>
+          <div className="segmented">
+            {LANGUAGES.map((language) => (
+              <label
+                key={language}
+                className={`segment ${settings.language === language ? 'is-active' : ''}`}
+              >
+                <input
+                  type="radio"
+                  name="language"
+                  value={language}
+                  checked={settings.language === language}
+                  onChange={() => languageChange(language)}
+                />
+                <span>{LANGUAGE_LABELS[language]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="field">
+          <legend>{t('settings.theme')}</legend>
           <div className="segmented">
             {THEME_OPTIONS.map((option) => (
               <label
@@ -178,7 +213,7 @@ export function SettingsPage({
                   checked={settings.theme === option.value}
                   onChange={() => void onUpdateSettings({ theme: option.value })}
                 />
-                <span>{option.label}</span>
+                <span>{t(option.labelKey)}</span>
               </label>
             ))}
           </div>
@@ -186,8 +221,8 @@ export function SettingsPage({
 
         <label className="toggle-row">
           <span>
-            <strong>Reduce motion</strong>
-            <span className="toggle-hint">Turn off transitions and animations.</span>
+            <strong>{t('settings.reduceMotion')}</strong>
+            <span className="toggle-hint">{t('settings.reduceMotionHint')}</span>
           </span>
           <input
             type="checkbox"
@@ -198,8 +233,8 @@ export function SettingsPage({
 
         <label className="toggle-row">
           <span>
-            <strong>Sound feedback</strong>
-            <span className="toggle-hint">Play a short tone after each answer.</span>
+            <strong>{t('settings.sound')}</strong>
+            <span className="toggle-hint">{t('settings.soundHint')}</span>
           </span>
           <input
             type="checkbox"
@@ -211,8 +246,8 @@ export function SettingsPage({
 
       <div className="card">
         <div className="card-heading">
-          <h2>Practice defaults</h2>
-          <p>Used when you open the app. Starting a session also remembers its setup.</p>
+          <h2>{t('settings.defaultsTitle')}</h2>
+          <p>{t('settings.defaultsDesc')}</p>
         </div>
         <ExerciseConfigFields
           value={defaultsValue}
@@ -223,31 +258,25 @@ export function SettingsPage({
 
       <div className="card">
         <div className="card-heading">
-          <h2>Install app</h2>
-          <p>Install once, then practice offline from your home screen.</p>
+          <h2>{t('settings.installTitle')}</h2>
+          <p>{t('settings.installDesc')}</p>
         </div>
         {installAvailable ? (
           <button type="button" className="btn btn-secondary" onClick={() => void onInstall()}>
-            Install Music Note Trainer
+            {t('settings.installButton')}
           </button>
         ) : (
           <div className="install-help">
-            <p>
-              <strong>iPhone / iPad:</strong> open this page in Safari, tap Share, then “Add to
-              Home Screen”.
-            </p>
-            <p>
-              <strong>Desktop / Android:</strong> use the install button in the browser address
-              bar if available.
-            </p>
+            <p>{t('settings.installIos')}</p>
+            <p>{t('settings.installDesktop')}</p>
           </div>
         )}
       </div>
 
       <div className="card">
         <div className="card-heading">
-          <h2>Practice data</h2>
-          <p>Export a backup or move your history to another device.</p>
+          <h2>{t('settings.dataTitle')}</h2>
+          <p>{t('settings.dataDesc')}</p>
         </div>
         <div className="button-row">
           <button
@@ -256,7 +285,7 @@ export function SettingsPage({
             onClick={() => void handleExport()}
             disabled={busy !== null}
           >
-            {busy === 'export' ? 'Exporting…' : 'Export JSON'}
+            {busy === 'export' ? t('settings.exporting') : t('settings.export')}
           </button>
           <button
             type="button"
@@ -264,7 +293,7 @@ export function SettingsPage({
             onClick={() => fileInputRef.current?.click()}
             disabled={busy !== null}
           >
-            Import JSON
+            {t('settings.import')}
           </button>
           <input
             ref={fileInputRef}
@@ -278,9 +307,7 @@ export function SettingsPage({
             }}
           />
         </div>
-        <p className="field-hint">
-          Importing validates the file first, then replaces all local data after confirmation.
-        </p>
+        <p className="field-hint">{t('settings.importHint')}</p>
 
         <hr className="divider" />
 
@@ -290,31 +317,27 @@ export function SettingsPage({
           onClick={() => setConfirmReset(true)}
           disabled={busy !== null}
         >
-          Reset all local data
+          {t('settings.reset')}
         </button>
       </div>
 
       <div className="card about-card">
-        <h2>About</h2>
-        <p>
-          Music Note Trainer v1.0. Note recognition practice for treble and bass clef. Notation is
-          rendered with VexFlow; practice data is stored in IndexedDB on this device.
-        </p>
+        <h2>{t('settings.aboutTitle')}</h2>
+        <p>{t('settings.aboutBody')}</p>
       </div>
 
       <ConfirmDialog
         open={pendingImport !== null}
-        title="Replace all local data?"
+        title={t('settings.replaceTitle')}
         message={
           pendingImport
-            ? `This import contains ${pendingImport.sessions.length} session${
-                pendingImport.sessions.length === 1 ? '' : 's'
-              } and ${pendingImport.results.length} answered question${
-                pendingImport.results.length === 1 ? '' : 's'
-              }. They will replace all current sessions and settings on this device.`
+            ? t('settings.replaceMessage', {
+                sessions: pendingImport.sessions.length,
+                answers: pendingImport.results.length,
+              })
             : ''
         }
-        confirmLabel="Replace data"
+        confirmLabel={t('settings.replaceConfirm')}
         danger
         busy={busy === 'import'}
         onCancel={() => setPendingImport(null)}
@@ -323,9 +346,9 @@ export function SettingsPage({
 
       <ConfirmDialog
         open={confirmReset}
-        title="Reset all local data?"
-        message="This permanently deletes every saved session, answer, and setting on this device. Export a backup first if you want to keep your history."
-        confirmLabel="Delete everything"
+        title={t('settings.resetTitle')}
+        message={t('settings.resetMessage')}
+        confirmLabel={t('settings.resetConfirm')}
         danger
         busy={busy === 'reset'}
         onCancel={() => setConfirmReset(false)}

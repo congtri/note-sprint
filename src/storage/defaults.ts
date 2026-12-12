@@ -7,6 +7,7 @@ export const SETTINGS_ID = 'settings' as const;
 export function createDefaultSettings(now: string = new Date().toISOString()): AppSettings {
   return {
     id: SETTINGS_ID,
+    language: 'en',
     theme: 'system',
     defaultClef: DEFAULT_EXERCISE_CONFIG.clefMode,
     defaultNoteRange: { ...DEFAULT_NOTE_RANGE },

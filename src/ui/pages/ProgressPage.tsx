@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import {
   calculateNoteAccuracy,
   calculateOverallStats,
@@ -5,6 +6,7 @@ import {
   weakNoteTargets,
   type WeakNoteTarget,
 } from '../../domain/progress';
+import { useI18n } from '../../i18n/I18nContext';
 import type {
   PracticeQuestionResultRecord,
   PracticeSession,
@@ -17,11 +19,6 @@ interface ProgressPageProps {
   onPracticeWeakNotes: (targets: WeakNoteTarget[]) => void;
 }
 
-const dateFormatter = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
 function formatMs(value: number): string {
   if (value < 1000) return `${Math.round(value)} ms`;
   return `${(value / 1000).toFixed(1)} s`;
@@ -33,26 +30,43 @@ export function ProgressPage({
   onGoPractice,
   onPracticeWeakNotes,
 }: ProgressPageProps) {
+  const { t, tp, language } = useI18n();
+  const dateFormatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-US', {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    [language],
+  );
+
   const overall = calculateOverallStats(sessions, results);
   const byNote = calculateNoteAccuracy(results);
   const weakNotes = findWeakNotes(results);
   const recentSessions = sessions.slice(0, 10);
 
+  const clefLabel = (clef: PracticeSession['clefMode']) =>
+    clef === 'treble'
+      ? t('clef.label.treble')
+      : clef === 'bass'
+        ? t('clef.label.bass')
+        : `${t('clef.label.treble')} + ${t('clef.label.bass')}`;
+
   if (sessions.length === 0 && results.length === 0) {
     return (
       <section className="page">
         <header className="page-heading">
-          <h1>Progress</h1>
-          <p>Your practice history will appear here.</p>
+          <h1>{t('progress.title')}</h1>
+          <p>{t('progress.subtitle')}</p>
         </header>
         <div className="empty-card">
           <div className="empty-icon" aria-hidden="true">
             ♪
           </div>
-          <h2>No sessions yet</h2>
-          <p>Complete a practice session to see accuracy, speed, and note-by-note results.</p>
+          <h2>{t('progress.emptyTitle')}</h2>
+          <p>{t('progress.emptyDesc')}</p>
           <button type="button" className="btn btn-primary" onClick={onGoPractice}>
-            Start your first session
+            {t('progress.startFirst')}
           </button>
         </div>
       </section>
@@ -62,25 +76,25 @@ export function ProgressPage({
   return (
     <section className="page">
       <header className="page-heading">
-        <h1>Progress</h1>
-        <p>Everything is stored on this device. No account needed.</p>
+        <h1>{t('progress.title')}</h1>
+        <p>{t('progress.subtitle')}</p>
       </header>
 
       <dl className="stat-grid stat-grid-large">
         <div>
-          <dt>Sessions</dt>
+          <dt>{t('progress.sessions')}</dt>
           <dd>{overall.totalSessions}</dd>
         </div>
         <div>
-          <dt>Questions</dt>
+          <dt>{t('progress.questions')}</dt>
           <dd>{overall.totalQuestions}</dd>
         </div>
         <div>
-          <dt>Accuracy</dt>
+          <dt>{t('progress.accuracy')}</dt>
           <dd>{Math.round(overall.accuracy * 100)}%</dd>
         </div>
         <div>
-          <dt>Avg. response</dt>
+          <dt>{t('progress.avgResponse')}</dt>
           <dd>{formatMs(overall.averageResponseTimeMs)}</dd>
         </div>
       </dl>
@@ -88,8 +102,8 @@ export function ProgressPage({
       {weakNotes.length > 0 && (
         <div className="card">
           <div className="card-heading">
-            <h2>Weak notes</h2>
-            <p>Only notes with at least 5 attempts are considered.</p>
+            <h2>{t('progress.weakTitle')}</h2>
+            <p>{t('progress.weakDesc')}</p>
           </div>
           <ul className="weak-list">
             {weakNotes.map((note) => (
@@ -99,8 +113,13 @@ export function ProgressPage({
                   {note.octave}
                 </span>
                 <span className="weak-meta">
-                  {note.clef === 'treble' ? 'Treble' : 'Bass'} · {note.correct}/{note.attempts}{' '}
-                  correct ({Math.round(note.accuracy * 100)}%)
+                  {t('progress.weakMeta', {
+                    clef:
+                      note.clef === 'treble' ? t('clef.label.treble') : t('clef.label.bass'),
+                    correct: note.correct,
+                    attempts: note.attempts,
+                    percent: Math.round(note.accuracy * 100),
+                  })}
                 </span>
               </li>
             ))}
@@ -110,14 +129,14 @@ export function ProgressPage({
             className="btn btn-secondary"
             onClick={() => onPracticeWeakNotes(weakNoteTargets(weakNotes))}
           >
-            Practice weak notes
+            {t('progress.practiceWeak')}
           </button>
         </div>
       )}
 
       <div className="card">
         <div className="card-heading">
-          <h2>Recent sessions</h2>
+          <h2>{t('progress.recentTitle')}</h2>
         </div>
         <ul className="session-list">
           {recentSessions.map((session) => (
@@ -125,13 +144,13 @@ export function ProgressPage({
               <div>
                 <p className="session-date">{dateFormatter.format(new Date(session.startedAt))}</p>
                 <p className="session-detail">
-                  {session.answeredCount} question{session.answeredCount === 1 ? '' : 's'} ·{' '}
-                  {session.clefMode === 'both'
-                    ? 'Treble + bass'
-                    : session.clefMode === 'treble'
-                      ? 'Treble'
-                      : 'Bass'}{' '}
-                  · {session.answerMode === 'keyboard' ? 'Keyboard' : 'Multiple choice'}
+                  {tp('progress.sessionDetail', session.answeredCount, {
+                    clef: clefLabel(session.clefMode),
+                    mode:
+                      session.answerMode === 'keyboard'
+                        ? t('answerMode.keyboard')
+                        : t('answerMode.multipleChoice'),
+                  })}
                 </p>
               </div>
               <div className="session-score">
@@ -146,16 +165,16 @@ export function ProgressPage({
       {byNote.length > 0 && (
         <details className="card note-breakdown">
           <summary>
-            <span>Accuracy by note</span>
-            <span className="summary-count">{byNote.length} notes</span>
+            <span>{t('progress.accuracyByNote')}</span>
+            <span className="summary-count">{tp('progress.noteCount', byNote.length)}</span>
           </summary>
-          <div className="note-table" role="table" aria-label="Accuracy by note">
+          <div className="note-table" role="table" aria-label={t('progress.accuracyByNote')}>
             <div className="note-row note-row-head" role="row">
-              <span role="columnheader">Note</span>
-              <span role="columnheader">Clef</span>
-              <span role="columnheader">Attempts</span>
-              <span role="columnheader">Accuracy</span>
-              <span role="columnheader">Avg. time</span>
+              <span role="columnheader">{t('progress.tableNote')}</span>
+              <span role="columnheader">{t('progress.tableClef')}</span>
+              <span role="columnheader">{t('progress.tableAttempts')}</span>
+              <span role="columnheader">{t('progress.tableAccuracy')}</span>
+              <span role="columnheader">{t('progress.tableAvgTime')}</span>
             </div>
             {byNote.map((note) => (
               <div
@@ -167,7 +186,9 @@ export function ProgressPage({
                   {note.letter}
                   {note.octave}
                 </span>
-                <span role="cell">{note.clef === 'treble' ? 'Treble' : 'Bass'}</span>
+                <span role="cell">
+                  {note.clef === 'treble' ? t('clef.label.treble') : t('clef.label.bass')}
+                </span>
                 <span role="cell">{note.attempts}</span>
                 <span role="cell">{Math.round(note.accuracy * 100)}%</span>
                 <span role="cell">{formatMs(note.averageResponseTimeMs)}</span>

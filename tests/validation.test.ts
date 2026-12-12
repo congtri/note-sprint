@@ -79,6 +79,24 @@ describe('import validation', () => {
     expect(result.errors.join(' ')).toMatch(/theme/i);
   });
 
+  it('accepts older exports without a language field', () => {
+    const bundle = makeBundle();
+    const { language: _language, ...legacySettings } = bundle.settings;
+    const result = validateImportBundle({ ...bundle, settings: legacySettings });
+    expect(result.ok).toBe(true);
+    expect(result.bundle?.settings.language).toBe('en');
+  });
+
+  it('rejects an unsupported language', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      settings: { ...bundle.settings, language: 'fr' },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/language/i);
+  });
+
   it('rejects inconsistent session counts', () => {
     const bundle = makeBundle();
     const result = validateImportBundle({
@@ -142,6 +160,7 @@ describe('import validation', () => {
 describe('lenient stored settings parsing', () => {
   it('falls back to defaults for malformed records', () => {
     const settings = parseSettings({ theme: 'broken', soundEnabled: 'yes' });
+    expect(settings.language).toBe('en');
     expect(settings.theme).toBe('system');
     expect(settings.soundEnabled).toBe(false);
     expect(settings.id).toBe('settings');
@@ -150,6 +169,7 @@ describe('lenient stored settings parsing', () => {
 
   it('keeps valid fields', () => {
     const settings = parseSettings({
+      language: 'vi',
       theme: 'dark',
       defaultClef: 'bass',
       defaultNoteRange: { min: -2, max: 10 },
@@ -160,6 +180,7 @@ describe('lenient stored settings parsing', () => {
       updatedAt: '2026-05-10T08:00:00.000Z',
     });
     expect(settings).toMatchObject({
+      language: 'vi',
       theme: 'dark',
       defaultClef: 'bass',
       defaultNoteRange: { min: -2, max: 10 },

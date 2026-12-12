@@ -1,6 +1,8 @@
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { useI18n } from '../i18n/I18nContext';
 
 export function UpdatePrompt() {
+  const { t } = useI18n();
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
@@ -12,9 +14,7 @@ export function UpdatePrompt() {
   return (
     <div className="update-banner" role="status" aria-live="polite">
       <span>
-        {needRefresh
-          ? 'A new version is ready. Reload to update.'
-          : 'Ready to work offline.'}
+        {needRefresh ? t('pwa.newVersion') : t('pwa.offlineReady')}
       </span>
       <div className="update-actions">
         {needRefresh && (
@@ -23,7 +23,7 @@ export function UpdatePrompt() {
             className="btn btn-primary btn-small"
             onClick={() => void updateServiceWorker(true)}
           >
-            Reload
+            {t('pwa.reload')}
           </button>
         )}
         <button
@@ -34,7 +34,7 @@ export function UpdatePrompt() {
             setOfflineReady(false);
           }}
         >
-          Dismiss
+          {t('pwa.dismiss')}
         </button>
       </div>
     </div>

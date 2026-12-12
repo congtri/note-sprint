@@ -47,6 +47,9 @@ describe('practice flow', () => {
 
     await screen.findByRole('heading', { name: /Which note is this/i });
 
+    // Tapping the staff plays the note; audio is a no-op without Web Audio.
+    await user.click(screen.getByRole('button', { name: /^Play / }));
+
     for (let index = 0; index < 10; index += 1) {
       await user.click(screen.getByRole('button', { name: 'Answer A' }));
       const next = await screen.findByRole('button', {
@@ -121,6 +124,26 @@ describe('settings and data', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Settings' }));
     expect(await screen.findByRole('checkbox', { name: /Sound feedback/ })).toBeChecked();
+  });
+
+  it('switches the interface to Vietnamese and remembers it', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByRole('button', { name: 'Start practice' });
+    await user.click(screen.getByRole('button', { name: 'Settings' }));
+    await user.click(await screen.findByRole('radio', { name: 'Tiếng Việt' }));
+
+    expect(await screen.findByRole('heading', { name: 'Cài đặt' })).toBeInTheDocument();
+    await waitFor(async () => {
+      expect((await getSettings()).language).toBe('vi');
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Luyện tập' }));
+    expect(await screen.findByRole('heading', { name: 'Luyện tập' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Bắt đầu luyện tập' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cài đặt' })).toBeInTheDocument();
+    expect(screen.getByText('Hôm nay')).toBeInTheDocument();
   });
 
   it('requires confirmation before resetting data', async () => {
