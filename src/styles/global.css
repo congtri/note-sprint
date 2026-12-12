@@ -139,6 +139,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
 }
 
 body {
@@ -146,6 +147,7 @@ body {
   min-width: 320px;
   min-height: 100dvh;
   overflow-x: hidden;
+  overscroll-behavior-y: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   background:
@@ -302,11 +304,16 @@ svg {
   display: flex;
   min-height: 100dvh;
   flex-direction: column;
+  /* Reserve room for the fixed header. The JS-driven variable is measured
+     from the real header height; the fallback keeps the first paint stable. */
+  padding-top: var(--app-header-height, calc(66px + env(safe-area-inset-top)));
 }
 
 .app-header {
-  position: sticky;
+  position: fixed;
   top: 0;
+  right: 0;
+  left: 0;
   z-index: var(--z-header);
   border-bottom: 1px solid var(--glass-border);
 }
@@ -2870,6 +2877,10 @@ svg {
     margin: 12mm;
   }
 
+  .app-shell {
+    padding-top: 0;
+  }
+
   body * {
     visibility: hidden;
   }
@@ -2994,7 +3005,7 @@ svg {
   }
 
   .app-main {
-    padding: calc(24px + env(safe-area-inset-top)) 16px calc(96px + env(safe-area-inset-bottom));
+    padding: 24px 16px calc(96px + env(safe-area-inset-bottom));
   }
 
   .page {

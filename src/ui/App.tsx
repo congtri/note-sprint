@@ -122,6 +122,7 @@ export function App() {
   );
 
   const navRef = useRef<HTMLElement | null>(null);
+  const headerRef = useRef<HTMLElement | null>(null);
   const [navIndicator, setNavIndicator] = useState<{
     x: number;
     y: number;
@@ -163,6 +164,30 @@ export function App() {
       window.cancelAnimationFrame(frame);
     };
   }, [route, loaded, practiceActive, settings.language]);
+
+  // The header is fixed so it never scrolls with the page; expose its measured
+  // height to CSS so the shell can reserve exactly that much space.
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    if (!header) return;
+
+    const apply = () => {
+      const height = header.getBoundingClientRect().height;
+      document.documentElement.style.setProperty('--app-header-height', `${height}px`);
+    };
+
+    apply();
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(apply) : null;
+    observer?.observe(header);
+    window.addEventListener('resize', apply);
+    window.addEventListener('orientationchange', apply);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', apply);
+      window.removeEventListener('orientationchange', apply);
+    };
+  }, [loaded]);
 
   const theme = useResolvedTheme(settings.theme, settings.reduceMotion);
 
@@ -313,7 +338,7 @@ export function App() {
         {t('nav.skipToContent')}
       </a>
       <div className="app-shell">
-        <header className="app-header">
+        <header className="app-header" ref={headerRef}>
           <div className="app-header-inner">
             <button
               type="button"
