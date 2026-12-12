@@ -2921,17 +2921,8 @@ svg {
    Responsive
    ========================================================================== */
 
-/* Installed/PWA windows already show the app name in the title bar or the
-   home-screen icon, so the in-app brand header is redundant. */
-@media (display-mode: standalone) {
-  .brand {
-    display: none;
-  }
-
-  .app-header-inner {
-    justify-content: flex-end;
-  }
-}
+/* Installed/PWA windows keep the brand header so the app identity stays
+   visible in every display mode. */
 
 @media (max-width: 760px) {
   :root {
@@ -2940,23 +2931,15 @@ svg {
     --mobile-nav-clearance: 75px;
   }
 
-  /* The top bar only holds the app name on mobile; navigation moves to the
-     bottom dock, so remove the header chrome instead of leaving an empty
-     glass strip. The nav stays fixed and visible. */
-  .app-header {
-    border-bottom: 0;
-  }
-
-  .app-header::before {
-    display: none;
-  }
-
+  /* The brand header stays visible on mobile; navigation moves to the
+     bottom dock below. */
   .app-header-inner {
-    padding: 0;
+    padding: 12px 16px;
+    padding-top: calc(12px + env(safe-area-inset-top));
   }
 
   .brand {
-    display: none;
+    display: inline-flex;
   }
 
   .app-nav {
