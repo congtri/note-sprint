@@ -39,11 +39,21 @@ beforeEach(async () => {
   await resetAllData();
 });
 
+async function openPracticeSettings(
+  user: ReturnType<typeof userEvent.setup>,
+): Promise<void> {
+  const toggle = await screen.findByRole('button', {
+    name: 'Show practice settings',
+  });
+  await user.click(toggle);
+}
+
 describe('practice flow', () => {
   it('configures a session, answers ten questions, and saves the summary', async () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPracticeSettings(user);
     await user.click(await screen.findByRole('radio', { name: '10' }));
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
 
@@ -80,6 +90,7 @@ describe('practice flow', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPracticeSettings(user);
     await user.click(await screen.findByRole('radio', { name: 'Keyboard input' }));
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
 
@@ -95,6 +106,7 @@ describe('practice flow', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPracticeSettings(user);
     await user.click(await screen.findByRole('radio', { name: '10' }));
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
     await screen.findByRole('heading', { name: /Which note is this/i });
@@ -108,12 +120,29 @@ describe('practice flow', () => {
 });
 
 describe('new practice features', () => {
+  it('keeps practice settings collapsed until the arrow is pressed', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    const toggle = await screen.findByRole('button', {
+      name: 'Show practice settings',
+    });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('button', { name: 'Cello' })).not.toBeInTheDocument();
+
+    await user.click(toggle);
+
+    expect(await screen.findByRole('button', { name: 'Cello' })).toBeInTheDocument();
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  });
+
   it('shows the daily goal and can save a named preset', async () => {
     const user = userEvent.setup();
     render(<App />);
 
     expect(await screen.findByText('0 / 20 questions today')).toBeInTheDocument();
 
+    await openPracticeSettings(user);
     await user.type(screen.getByLabelText('Preset name'), 'Ledger lines');
     await user.click(screen.getByRole('button', { name: 'Save preset' }));
 
@@ -184,6 +213,7 @@ describe('new practice features', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPracticeSettings(user);
     await user.click(await screen.findByRole('radio', { name: 'Sharps' }));
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
     await screen.findByRole('heading', { name: /Which note is this/i });
@@ -197,6 +227,7 @@ describe('new practice features', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPracticeSettings(user);
     await user.click(
       await screen.findByRole('button', { name: 'Printable worksheet' }),
     );
@@ -213,6 +244,7 @@ describe('new practice features', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPracticeSettings(user);
     const keySelect = await screen.findByLabelText('Key signature');
     expect(screen.getByRole('group', { name: 'Accidentals' })).toBeInTheDocument();
 
@@ -231,6 +263,7 @@ describe('new practice features', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPracticeSettings(user);
     await user.click(await screen.findByRole('button', { name: 'Cello' }));
 
     expect(screen.getByRole('radio', { name: 'Bass' })).toBeChecked();
@@ -288,6 +321,7 @@ describe('new practice features', () => {
     const user = userEvent.setup();
     render(<App />);
 
+    await openPracticeSettings(user);
     const select = await screen.findByLabelText('Playback transposition');
     await user.selectOptions(select, '-2');
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
@@ -320,6 +354,7 @@ describe('new practice features', () => {
   it('offers to resume a session interrupted by a reload', async () => {    const user = userEvent.setup();
     const view = render(<App />);
 
+    await openPracticeSettings(user);
     await user.click(await screen.findByRole('radio', { name: '10' }));
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
     await screen.findByRole('heading', { name: /Which note is this/i });

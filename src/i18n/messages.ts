@@ -82,6 +82,8 @@ const en = {
   'practice.startPitch': 'Open pitch check',
   'practice.settingsTitle': 'Practice settings',
   'practice.settingsSubtitle': 'Staff, note range and session options.',
+  'practice.showSettings': 'Show practice settings',
+  'practice.hideSettings': 'Hide practice settings',
   'practice.today': 'Today',
   'practice.noPracticeYet': 'No practice yet',
   'practice.todaySummary.one': '{count} question · {accuracy}% correct',
@@ -395,7 +397,6 @@ const en = {
   'melody.review.other': 'Review {count} missed melodies',
   'melody.sequenceAnswer': 'you wrote {notes}',
 
-  'pwa.offlineReady': 'Ready to work offline.',
   'pwa.newVersion': 'A new version is ready. Reload to update.',
   'pwa.reload': 'Reload',
   'pwa.dismiss': 'Dismiss',
@@ -481,6 +482,8 @@ const vi: Record<MessageKey, string> = {
   'practice.startPitch': 'Mở kiểm tra cao độ',
   'practice.settingsTitle': 'Cài đặt luyện tập',
   'practice.settingsSubtitle': 'Khuông nhạc, phạm vi nốt và tuỳ chọn phiên.',
+  'practice.showSettings': 'Mở cài đặt luyện tập',
+  'practice.hideSettings': 'Ẩn cài đặt luyện tập',
   'practice.today': 'Hôm nay',
   'practice.noPracticeYet': 'Chưa luyện tập',
   'practice.todaySummary.one': '{count} câu · {accuracy}% đúng',
@@ -796,7 +799,6 @@ const vi: Record<MessageKey, string> = {
   'melody.review.other': 'Xem lại {count} chuỗi sai',
   'melody.sequenceAnswer': 'bạn đọc {notes}',
 
-  'pwa.offlineReady': 'Sẵn sàng hoạt động offline.',
   'pwa.newVersion': 'Đã có phiên bản mới. Tải lại để cập nhật.',
   'pwa.reload': 'Tải lại',
   'pwa.dismiss': 'Đóng',

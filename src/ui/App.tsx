@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ExerciseConfig } from '../domain/exercise';
 import { I18nProvider } from '../i18n/I18nContext';
 import { translate, type MessageKey } from '../i18n/messages';
@@ -120,6 +120,49 @@ export function App() {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(display-mode: standalone)').matches,
   );
+
+  const navRef = useRef<HTMLElement | null>(null);
+  const [navIndicator, setNavIndicator] = useState<{
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  } | null>(null);
+  const [navIndicatorReady, setNavIndicatorReady] = useState(false);
+
+  // Track the active destination so the highlight pill can slide between tabs.
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+
+    const measure = () => {
+      const active = nav.querySelector<HTMLElement>('.nav-button.is-active');
+      if (!active) {
+        setNavIndicator(null);
+        return;
+      }
+      const navRect = nav.getBoundingClientRect();
+      const rect = active.getBoundingClientRect();
+      setNavIndicator({
+        x: rect.left - navRect.left - nav.clientLeft,
+        y: rect.top - navRect.top - nav.clientTop,
+        width: rect.width,
+        height: rect.height,
+      });
+    };
+
+    measure();
+    const observer =
+      typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null;
+    observer?.observe(nav);
+    window.addEventListener('resize', measure);
+    const frame = window.requestAnimationFrame(() => setNavIndicatorReady(true));
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener('resize', measure);
+      window.cancelAnimationFrame(frame);
+    };
+  }, [route, loaded, practiceActive, settings.language]);
 
   const theme = useResolvedTheme(settings.theme, settings.reduceMotion);
 
@@ -295,7 +338,18 @@ export function App() {
               <span className="brand-name">Music Note Trainer</span>
             </button>
 
-            <nav className="app-nav" aria-label={t('nav.main')}>
+            <nav className="app-nav" aria-label={t('nav.main')} ref={navRef}>
+              {navIndicator && (
+                <span
+                  className={`app-nav-indicator${navIndicatorReady ? ' is-ready' : ''}`}
+                  aria-hidden="true"
+                  style={{
+                    width: navIndicator.width,
+                    height: navIndicator.height,
+                    transform: `translate3d(${navIndicator.x}px, ${navIndicator.y}px, 0)`,
+                  }}
+                />
+              )}
               {NAV_ITEMS.map((item) => (
                 <button
                   key={item.id}

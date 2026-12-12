@@ -4,10 +4,9 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 const OUT_DIR = new URL('../public/icons/', import.meta.url);
 mkdirSync(OUT_DIR, { recursive: true });
 
-const BG = [16, 19, 29, 255];
-const CIRCLE = [91, 92, 226, 255];
-const INK = [248, 250, 252, 255];
-const STAFF = [248, 250, 252, 90];
+const BG = [22, 163, 74, 255];
+const INK = [255, 255, 255, 255];
+const STAFF = [255, 255, 255, 120];
 
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
@@ -83,20 +82,6 @@ function fillRect(buffer, width, x0, y0, x1, y1, color) {
   }
 }
 
-function fillCircle(buffer, width, cx, cy, radius, color) {
-  const minX = Math.floor(cx - radius);
-  const maxX = Math.ceil(cx + radius);
-  const minY = Math.floor(cy - radius);
-  const maxY = Math.ceil(cy + radius);
-  for (let y = minY; y <= maxY; y += 1) {
-    for (let x = minX; x <= maxX; x += 1) {
-      const distance = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
-      const coverage = Math.min(1, Math.max(0, radius + 0.5 - distance));
-      if (coverage > 0) blendPixel(buffer, width, x, y, color, coverage);
-    }
-  }
-}
-
 function fillEllipse(buffer, width, cx, cy, rx, ry, angle, color) {
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
@@ -147,7 +132,6 @@ function buildIcon(size, maskable) {
   const buffer = Buffer.alloc(width * width * 4);
 
   fillRect(buffer, width, 0, 0, width, width, BG);
-  fillCircle(buffer, width, width / 2, width / 2, width * (maskable ? 0.5 : 0.47), CIRCLE);
 
   const contentScale = maskable ? 0.78 : 1;
   const mapX = (value) => width * (0.5 + (value / 1000 - 0.5) * contentScale);

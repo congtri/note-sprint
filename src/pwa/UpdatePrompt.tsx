@@ -5,34 +5,26 @@ export function UpdatePrompt() {
   const { t } = useI18n();
   const {
     needRefresh: [needRefresh, setNeedRefresh],
-    offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
   } = useRegisterSW();
 
-  if (!needRefresh && !offlineReady) return null;
+  if (!needRefresh) return null;
 
   return (
     <div className="update-banner glass-secondary" role="status" aria-live="polite">
-      <span>
-        {needRefresh ? t('pwa.newVersion') : t('pwa.offlineReady')}
-      </span>
+      <span>{t('pwa.newVersion')}</span>
       <div className="update-actions">
-        {needRefresh && (
-          <button
-            type="button"
-            className="btn btn-primary btn-small"
-            onClick={() => void updateServiceWorker(true)}
-          >
-            {t('pwa.reload')}
-          </button>
-        )}
+        <button
+          type="button"
+          className="btn btn-primary btn-small"
+          onClick={() => void updateServiceWorker(true)}
+        >
+          {t('pwa.reload')}
+        </button>
         <button
           type="button"
           className="btn btn-ghost btn-small"
-          onClick={() => {
-            setNeedRefresh(false);
-            setOfflineReady(false);
-          }}
+          onClick={() => setNeedRefresh(false)}
         >
           {t('pwa.dismiss')}
         </button>

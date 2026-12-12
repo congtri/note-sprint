@@ -236,6 +236,7 @@ export function PracticePage({
   const [pitchCheckOpen, setPitchCheckOpen] = useState(false);
   const [melodyActive, setMelodyActive] = useState(false);
   const [melodyRunning, setMelodyRunning] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const answerInputRef = useRef<HTMLInputElement>(null);
 
   const { t, tp } = useI18n();
@@ -1228,12 +1229,42 @@ export function PracticePage({
       </div>
 
       <section className="card settings-card" aria-labelledby="practice-settings-title">
-        <div className="card-heading">
-          <h2 id="practice-settings-title">{t('practice.settingsTitle')}</h2>
-          <p>{t('practice.settingsSubtitle')}</p>
+        <div className="settings-header">
+          <div className="card-heading">
+            <h2 id="practice-settings-title">{t('practice.settingsTitle')}</h2>
+            <p>{t('practice.settingsSubtitle')}</p>
+          </div>
+          <button
+            type="button"
+            className={`settings-toggle ${settingsOpen ? 'is-open' : ''}`}
+            aria-expanded={settingsOpen}
+            aria-controls="practice-settings-panel"
+            aria-label={
+              settingsOpen ? t('practice.hideSettings') : t('practice.showSettings')
+            }
+            onClick={() => setSettingsOpen((open) => !open)}
+          >
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              focusable="false"
+            >
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </button>
         </div>
 
-        <div className="presets-block">
+        <div
+          id="practice-settings-panel"
+          className="settings-panel"
+          hidden={!settingsOpen}
+        >
+            <div className="presets-block">
           <div className="presets-heading">
             <h3>{t('practice.presets')}</h3>
             <p>{t('practice.presetsHint')}</p>
@@ -1311,6 +1342,7 @@ export function PracticePage({
             {t('worksheet.open')}
           </button>
           <p className="field-hint centered">{t('practice.footerHint')}</p>
+        </div>
         </div>
       </section>
 

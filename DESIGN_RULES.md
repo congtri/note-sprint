@@ -133,7 +133,7 @@ Theme changes should update all surfaces, text, borders, highlights, and shadows
 | Text Primary | `#172033` | Main text |
 | Text Secondary | `#64748B` | Supporting text |
 | Border | `rgba(255,255,255,0.65)` | Glass edge highlight |
-| Primary | `#5B5CE2` | Main actions |
+| Primary | `#15803D` | Main actions |
 | Success | `#16A34A` | Correct answers |
 | Error | `#DC2626` | Incorrect answers |
 
@@ -149,7 +149,7 @@ Theme changes should update all surfaces, text, borders, highlights, and shadows
 | Text Primary | `#F8FAFC` | Main text |
 | Text Secondary | `#A0AEC0` | Supporting text |
 | Border | `rgba(255,255,255,0.12)` | Glass edge highlight |
-| Primary | `#9697FF` | Main actions |
+| Primary | `#34D399` | Main actions |
 | Success | `#4ADE80` | Correct answers |
 | Error | `#F87171` | Incorrect answers |
 
