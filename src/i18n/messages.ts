@@ -168,7 +168,7 @@ const en = {
   'settings.reset': 'Reset all local data',
   'settings.aboutTitle': 'About',
   'settings.aboutBody':
-    'Music Note Trainer v1.0. Note recognition practice for treble and bass clef. Notation is rendered with VexFlow; practice data is stored in IndexedDB on this device.',
+    'Music Note Trainer v1.1. Note recognition practice for treble and bass clef. Notation is rendered with VexFlow; practice data is stored in IndexedDB on this device.',
   'settings.exported': 'Exported {sessions} sessions and {answers} answers.',
   'settings.exportFailed': 'Export failed. Local data was not changed.',
   'settings.importRejected': 'Import rejected',
@@ -362,7 +362,7 @@ const vi: Record<MessageKey, string> = {
   'settings.reset': 'Xoá toàn bộ dữ liệu',
   'settings.aboutTitle': 'Giới thiệu',
   'settings.aboutBody':
-    'Music Note Trainer v1.0. Luyện nhận diện nốt cho khoá Sol và khoá Fa. Ký nhạc được vẽ bằng VexFlow; dữ liệu luyện tập được lưu trong IndexedDB trên thiết bị này.',
+    'Music Note Trainer v1.1. Luyện nhận diện nốt cho khoá Sol và khoá Fa. Ký nhạc được vẽ bằng VexFlow; dữ liệu luyện tập được lưu trong IndexedDB trên thiết bị này.',
   'settings.exported': 'Đã xuất {sessions} phiên và {answers} câu trả lời.',
   'settings.exportFailed': 'Xuất thất bại. Dữ liệu cục bộ không thay đổi.',
   'settings.importRejected': 'Tệp không hợp lệ',

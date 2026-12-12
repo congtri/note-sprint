@@ -282,45 +282,45 @@ export function PracticePage({
             </>
           ) : (
             <div className="keyboard-answer">
-              <label className="sr-only" htmlFor="note-letter-input">
-                {t('session.noteLetterLabel')}
+              <label className="answer-input-field" htmlFor="note-letter-input">
+                <span>{t('session.noteLetterLabel')}</span>
+                <input
+                  id="note-letter-input"
+                  ref={answerInputRef}
+                  className="letter-input letter-input-wide"
+                  type="text"
+                  inputMode="text"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={2}
+                  placeholder="C4"
+                  disabled={feedback !== null}
+                  value={answerInput}
+                  onChange={(event) => {
+                    const value = event.target.value
+                      .toUpperCase()
+                      .replace(/[^A-G0-9]/g, '')
+                      .slice(0, 2);
+                    setAnswerInput(value);
+                    if (/^[A-G][0-9]$/.test(value)) {
+                      handleAnswer(value);
+                      setAnswerInput('');
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return;
+                    const answer = session.submitAnswer(answerInput);
+                    if (answer) {
+                      event.preventDefault();
+                      playFeedbackSound(answer.isCorrect, settings.soundEnabled);
+                      setAnswerInput('');
+                    }
+                  }}
+                />
               </label>
-              <input
-                id="note-letter-input"
-                ref={answerInputRef}
-                className="letter-input letter-input-wide"
-                type="text"
-                inputMode="text"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                maxLength={2}
-                placeholder="A4"
-                disabled={feedback !== null}
-                value={answerInput}
-                onChange={(event) => {
-                  const value = event.target.value
-                    .toUpperCase()
-                    .replace(/[^A-G0-9]/g, '')
-                    .slice(0, 2);
-                  setAnswerInput(value);
-                  if (/^[A-G][0-9]$/.test(value)) {
-                    handleAnswer(value);
-                    setAnswerInput('');
-                  }
-                }}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Enter') return;
-                  const answer = session.submitAnswer(answerInput);
-                  if (answer) {
-                    event.preventDefault();
-                    playFeedbackSound(answer.isCorrect, settings.soundEnabled);
-                    setAnswerInput('');
-                  }
-                }}
-              />
               <p className="field-hint centered">{t('session.answerExample')}</p>
-              <span className="keypad-label">{t('session.letterGroup')}</span>
+              <span className="keypad-label">1 · {t('session.letterGroup')}</span>
               <div
                 className="answer-grid answer-grid-compact"
                 role="group"
@@ -342,7 +342,7 @@ export function PracticePage({
                   </button>
                 ))}
               </div>
-              <span className="keypad-label">{t('session.octaveGroup')}</span>
+              <span className="keypad-label">2 · {t('session.octaveGroup')}</span>
               <div
                 className="answer-grid answer-grid-compact answer-grid-octave"
                 role="group"

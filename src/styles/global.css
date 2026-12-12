@@ -823,6 +823,20 @@ svg {
   letter-spacing: 0.02em;
 }
 
+.answer-input-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.answer-input-field > span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+
 .feedback-slot {
   min-height: 64px;
 }
