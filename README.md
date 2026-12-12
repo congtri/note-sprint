@@ -201,34 +201,6 @@ Installation:
 The app is a static site. Deploy the `dist` folder to GitHub Pages, Cloudflare Pages, Netlify, or
 any static host over HTTPS.
 
-### Cloudflare Pages (recommended)
-
-Cloudflare Pages can build and deploy automatically on every push through its Git integration:
-
-1. In the Cloudflare dashboard, open **Workers & Pages → Create → Pages → Connect to Git** and
-   select this repository.
-2. Use production branch `main`, build command `npm run build`, and output directory `dist`.
-3. Leave the framework preset as Vite (or None). Node.js is pinned by `.nvmrc`; no dashboard
-   environment variable is required.
-4. Save and deploy. Pushes to `main` publish production, and other branches/PRs get preview URLs.
-
-Use `npm test && npm run build` as the build command if tests should gate deployments. The
-`public/_headers` file is copied into `dist` and prevents browsers from caching `sw.js` and the
-manifest across releases.
-
-### Cloudflare Workers static assets (optional)
-
-The repository also includes `wrangler.jsonc` for the Workers static-assets path. In Workers
-Builds (or locally), build with `npm run build` and deploy with:
-
-```bash
-npx wrangler deploy
-```
-
-The configuration serves `dist` and falls back to `index.html` for client-side navigation.
-
-### Base path
-
 If the site lives under a sub-path, build with the matching base:
 
 ```bash
