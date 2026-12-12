@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DEFAULT_EXERCISE_CONFIG,
+  createQuestionGenerator,
+  isAnswerCorrect,
+  isSessionComplete,
+  parseAnswer,
+  summarizeResults,
+  type QuestionResult,
+} from '../src/domain/exercise';
+import { staffPositionOf } from '../src/domain/notes';
+
+function seededRng(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state |= 0;
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+describe('question generation', () => {
+  it('generates only notes for the selected clef and range', () => {
+    const generator = createQuestionGenerator(
+      {
+        ...DEFAULT_EXERCISE_CONFIG,
+        clefMode: 'treble',
+        noteRange: { min: 0, max: 8 },
+      },
+      seededRng(1),
+    );
+
+    for (let index = 0; index < 50; index += 1) {
+      const question = generator.next();
+      expect(question.clef).toBe('treble');
+      expect(question.staffPosition).toBeGreaterThanOrEqual(0);
+      expect(question.staffPosition).toBeLessThanOrEqual(8);
+      expect(staffPositionOf(question.note, 'treble')).toBe(question.staffPosition);
+    }
+  });
+
+  it('includes both clefs when "both" is selected', () => {
+    const generator = createQuestionGenerator(
+      { ...DEFAULT_EXERCISE_CONFIG, clefMode: 'both' },
+      seededRng(2),
+    );
+    const clefs = new Set<string>();
+    for (let index = 0; index < 40; index += 1) {
+      clefs.add(generator.next().clef);
+    }
+    expect(clefs).toEqual(new Set(['treble', 'bass']));
+  });
+
+  it('keeps target distribution balanced across full cycles', () => {
+    const generator = createQuestionGenerator(
+      { ...DEFAULT_EXERCISE_CONFIG, clefMode: 'both', noteRange: { min: 0, max: 8 } },
+      seededRng(3),
+    );
+
+    const counts = new Map<string, number>();
+    const total = 18 * 25;
+    for (let index = 0; index < total; index += 1) {
+      const question = generator.next();
+      const key = `${question.clef}:${question.staffPosition}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    expect(counts.size).toBe(18);
+    const values = [...counts.values()];
+    expect(Math.max(...values) - Math.min(...values)).toBeLessThanOrEqual(1);
+  });
+
+  it('does not repeat the same target on consecutive questions when it can avoid it', () => {
+    const generator = createQuestionGenerator(
+      { ...DEFAULT_EXERCISE_CONFIG, clefMode: 'both' },
+      seededRng(4),
+    );
+    let previous: string | null = null;
+    for (let index = 0; index < 300; index += 1) {
+      const question = generator.next();
+      const key = `${question.clef}:${question.staffPosition}`;
+      expect(key).not.toBe(previous);
+      previous = key;
+    }
+  });
+
+  it('respects explicit targets for weak-note practice', () => {
+    const generator = createQuestionGenerator(
+      {
+        ...DEFAULT_EXERCISE_CONFIG,
+        clefMode: 'both',
+        targets: [
+          { clef: 'treble', staffPosition: 0 },
+          { clef: 'bass', staffPosition: 4 },
+        ],
+      },
+      seededRng(5),
+    );
+
+    for (let index = 0; index < 20; index += 1) {
+      const question = generator.next();
+      const key = `${question.clef}:${question.staffPosition}`;
+      expect(['treble:0', 'bass:4']).toContain(key);
+    }
+  });
+
+  it('throws when no valid notes can be generated', () => {
+    expect(() =>
+      createQuestionGenerator({
+        ...DEFAULT_EXERCISE_CONFIG,
+        noteRange: { min: 5, max: 2 },
+      }),
+    ).toThrow(/no notes/i);
+  });
+});
+
+describe('answer parsing and validation', () => {
+  it('accepts single A-G letters case-insensitively', () => {
+    expect(parseAnswer('a')).toBe('A');
+    expect(parseAnswer(' g ')).toBe('G');
+    expect(parseAnswer('C')).toBe('C');
+  });
+
+  it('rejects unrelated input', () => {
+    expect(parseAnswer('')).toBeNull();
+    expect(parseAnswer('H')).toBeNull();
+    expect(parseAnswer('C4')).toBeNull();
+    expect(parseAnswer('AB')).toBeNull();
+  });
+
+  it('checks the answer letter, not the octave', () => {
+    const generator = createQuestionGenerator(DEFAULT_EXERCISE_CONFIG, seededRng(6));
+    const question = generator.next();
+    expect(isAnswerCorrect(question, question.note.letter)).toBe(true);
+    const wrong = question.note.letter === 'A' ? 'B' : 'A';
+    expect(isAnswerCorrect(question, wrong)).toBe(false);
+  });
+});
+
+describe('session scoring', () => {
+  const makeResult = (isCorrect: boolean, responseTimeMs: number): QuestionResult => ({
+    question: {
+      id: `${isCorrect}-${responseTimeMs}`,
+      clef: 'treble',
+      note: { letter: 'C', octave: 4 },
+      staffPosition: -2,
+    },
+    userAnswer: isCorrect ? 'C' : 'D',
+    isCorrect,
+    responseTimeMs,
+    answeredAt: new Date().toISOString(),
+  });
+
+  it('computes accuracy, average response time and longest streak', () => {
+    const summary = summarizeResults([
+      makeResult(true, 1000),
+      makeResult(true, 2000),
+      makeResult(false, 3000),
+      makeResult(true, 4000),
+      makeResult(true, 1000),
+      makeResult(true, 3000),
+    ]);
+
+    expect(summary.answeredCount).toBe(6);
+    expect(summary.correctCount).toBe(5);
+    expect(summary.accuracy).toBe(0.8333);
+    expect(summary.averageResponseTimeMs).toBe(2333);
+    expect(summary.longestStreak).toBe(3);
+  });
+
+  it('handles an empty result list', () => {
+    expect(summarizeResults([])).toEqual({
+      answeredCount: 0,
+      correctCount: 0,
+      accuracy: 0,
+      averageResponseTimeMs: 0,
+      longestStreak: 0,
+    });
+  });
+
+  it('detects completion only for finite question counts', () => {
+    expect(isSessionComplete(10, 9)).toBe(false);
+    expect(isSessionComplete(10, 10)).toBe(true);
+    expect(isSessionComplete(10, 11)).toBe(true);
+    expect(isSessionComplete('unlimited', 500)).toBe(false);
+  });
+});

@@ -1,0 +1,118 @@
+import { useEffect, useRef } from 'react';
+import type { Clef, Note } from '../../domain/notes';
+
+interface StaffProps {
+  clef: Clef;
+  note: Note;
+  theme: 'light' | 'dark';
+}
+
+const WIDTH = 520;
+const HEIGHT = 210;
+/** VexFlow zoom: a larger view scale makes staff, clef and noteheads legible. */
+const SCALE = 1.6;
+const STAVE_X = 12;
+const STAVE_Y = 2;
+const STAVE_WIDTH = WIDTH / SCALE - STAVE_X * 2;
+const CENTER_X = STAVE_X + STAVE_WIDTH / 2;
+
+/**
+ * Renders a single note on a five-line staff with VexFlow (SVG).
+ * Note position comes from the note letter + octave; the clef-aware domain
+ * mapping is verified against VexFlow's table in the unit tests.
+ *
+ * VexFlow is loaded on demand so the initial app shell stays small; the chunk
+ * is still precached by the service worker for offline use.
+ */
+export function Staff({ clef, note, theme }: StaffProps) {
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    let cancelled = false;
+    host.replaceChildren();
+
+    void (async () => {
+      try {
+        const { Formatter, Renderer, Stave, StaveNote, Voice } = await import('vexflow/bravura');
+        if (cancelled || !hostRef.current) return;
+
+        // VexFlow measures glyph widths with a canvas. The Bravura font is
+        // embedded and loads asynchronously, so wait for it before drawing;
+        // otherwise stems and ledger lines are spaced with fallback metrics.
+        if (typeof document !== 'undefined' && document.fonts) {
+          try {
+            await Promise.all([
+              document.fonts.load('30pt Bravura'),
+              document.fonts.load('10pt Bravura'),
+              document.fonts.load('10pt Academico'),
+            ]);
+            await document.fonts.ready;
+          } catch {
+            // Fall through: rendering still works with fallback metrics.
+          }
+        }
+        if (cancelled || !hostRef.current) return;
+
+        host.replaceChildren();
+
+        const renderer = new Renderer(host, Renderer.Backends.SVG);
+        renderer.resize(WIDTH, HEIGHT);
+        const context = renderer.getContext();
+        const svgElement = host.querySelector('svg');
+        if (svgElement) {
+          // VexFlow sets an inline pixel width; let the container scale it.
+          svgElement.removeAttribute('width');
+          svgElement.removeAttribute('height');
+          svgElement.style.width = '100%';
+          svgElement.style.height = 'auto';
+        }
+        context.scale(SCALE, SCALE);
+
+        const ink = theme === 'dark' ? '#e8eefc' : '#101828';
+        context.setFillStyle(ink);
+        context.setStrokeStyle(ink);
+
+        const stave = new Stave(STAVE_X, STAVE_Y, STAVE_WIDTH);
+        stave.addClef(clef);
+        stave.setContext(context).draw();
+
+        const staveNote = new StaveNote({
+          keys: [`${note.letter.toLowerCase()}/${note.octave}`],
+          duration: 'q',
+          clef,
+        });
+        staveNote.setStyle({ fillStyle: ink, strokeStyle: ink });
+        // VexFlow left-aligns a single note after the clef; centre it instead.
+        const voice = new Voice({ numBeats: 1, beatValue: 4 });
+        voice.addTickables([staveNote]);
+        new Formatter().joinVoices([voice]).format([voice], 180);
+        voice.draw(context, stave);
+
+        const noteGroup = host.querySelector<SVGGElement>('.vf-stavenote');
+        const noteHead = noteGroup?.querySelector<SVGGElement>('.vf-notehead');
+        if (noteGroup && noteHead) {
+          const bounds = noteHead.getBBox();
+          const dx = CENTER_X - (bounds.x + bounds.width / 2);
+          noteGroup.setAttribute('transform', `translate(${dx} 0)`);
+        }
+      } catch (error) {
+        console.error('Could not render notation', error);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [clef, note.letter, note.octave, theme]);
+
+  return (
+    <div
+      className="staff"
+      ref={hostRef}
+      role="img"
+      aria-label={`Musical note to identify on the ${clef} staff`}
+    />
+  );
+}
