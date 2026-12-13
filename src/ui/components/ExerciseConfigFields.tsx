@@ -240,7 +240,7 @@ export function ExerciseConfigFields({
 
       <fieldset className="field">
         <legend>{t('practice.noteRange')}</legend>
-        <div className="preset-row">
+        <div className="preset-row range-presets">
           {RANGE_PRESETS.map((preset) => (
             <button
               key={preset.id}
@@ -316,7 +316,9 @@ export function ExerciseConfigFields({
                   checked={value.accidentalMode === mode}
                   onChange={() => onChange({ accidentalMode: mode })}
                 />
-                <span>{t(ACCIDENTAL_MODE_KEYS[mode])}</span>
+                <span className={mode === 'none' ? undefined : 'accidental-symbol'}>
+                  {t(ACCIDENTAL_MODE_KEYS[mode])}
+                </span>
               </label>
             ))}
           </div>

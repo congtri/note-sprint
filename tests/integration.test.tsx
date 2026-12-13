@@ -241,7 +241,7 @@ describe('new practice features', () => {
     render(<App />);
 
     await openPracticeSettings(user);
-    await user.click(await screen.findByRole('radio', { name: 'Sharps' }));
+    await user.click(await screen.findByRole('radio', { name: '♯' }));
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
     await screen.findByRole('heading', { name: /Which note is this/i });
 

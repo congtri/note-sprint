@@ -37,9 +37,9 @@ const en = {
   'noteNaming.solfege': 'Solfege (Đô, Rê, Mi)',
 
   'accidental.none': 'Naturals only',
-  'accidental.sharps': 'Sharps',
-  'accidental.flats': 'Flats',
-  'accidental.mixed': 'Sharps & flats',
+  'accidental.sharps': '♯',
+  'accidental.flats': '♭',
+  'accidental.mixed': '♯ & ♭',
 
   'dailyGoal.off': 'Off',
 
@@ -49,8 +49,8 @@ const en = {
   'timeLimit.seconds': '{seconds}s',
 
   'rangePreset.staff': 'Within staff',
-  'rangePreset.oneLedger': 'Staff + 1 ledger line',
-  'rangePreset.twoLedger': 'Staff + 2 ledger lines',
+  'rangePreset.oneLedger': '+1 ledger line',
+  'rangePreset.twoLedger': '+2 ledger lines',
 
   'instrument.piano': 'Piano',
   'instrument.violin': 'Violin',
@@ -441,13 +441,13 @@ const vi: Record<MessageKey, string> = {
   'sessionMode.questions': 'Theo số câu',
   'sessionMode.timeAttack': 'Chạy đua thời gian',
 
-  'noteNaming.letter': 'Chữ cái (C, D, E)',
-  'noteNaming.solfege': 'Xướng âm (Đô, Rê, Mi)',
+  'noteNaming.letter': 'C, D, E',
+  'noteNaming.solfege': 'Đô, Rê, Mi',
 
   'accidental.none': 'Không dấu',
-  'accidental.sharps': 'Dấu thăng',
-  'accidental.flats': 'Dấu giáng',
-  'accidental.mixed': 'Thăng & giáng',
+  'accidental.sharps': '♯',
+  'accidental.flats': '♭',
+  'accidental.mixed': '♯ & ♭',
 
   'dailyGoal.off': 'Tắt',
 
@@ -457,8 +457,8 @@ const vi: Record<MessageKey, string> = {
   'timeLimit.seconds': '{seconds} giây',
 
   'rangePreset.staff': 'Trong khuông',
-  'rangePreset.oneLedger': 'Khuông + 1 dòng phụ',
-  'rangePreset.twoLedger': 'Khuông + 2 dòng phụ',
+  'rangePreset.oneLedger': '+1 dòng phụ',
+  'rangePreset.twoLedger': '+2 dòng phụ',
 
   'instrument.piano': 'Piano',
   'instrument.violin': 'Violin',
