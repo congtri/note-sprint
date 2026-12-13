@@ -68,6 +68,7 @@
   --z-header: 20;
   --z-nav: 30;
   --z-dialog: 60;
+  --control-height: 48px;
 
   /* Background light fields */
   --bg-glow-1: rgba(22, 163, 74, 0.18);
@@ -809,6 +810,10 @@ svg {
   border-top: 1px solid var(--color-border);
 }
 
+.settings-panel .btn {
+  min-height: var(--control-height);
+}
+
 .settings-tools {
   display: flex;
   margin-top: 20px;
@@ -877,7 +882,8 @@ svg {
 
 .segment span {
   display: flex;
-  min-height: 44px;
+  flex: 1;
+  min-height: var(--control-height);
   align-items: center;
   justify-content: center;
   padding: 8px 12px;
@@ -946,7 +952,7 @@ svg {
 
 .config-fields .segment span {
   height: auto;
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 6px 10px;
   line-height: 1.3;
 }
@@ -959,7 +965,7 @@ svg {
 
 .chip {
   display: inline-flex;
-  min-height: 44px;
+  min-height: var(--control-height);
   align-items: center;
   justify-content: center;
   padding: 7px 14px;
@@ -1056,7 +1062,7 @@ svg {
 }
 
 .preset-save .btn {
-  min-height: 44px;
+  min-height: var(--control-height);
 }
 
 .preset-input-label {
@@ -1071,7 +1077,7 @@ svg {
 
 .preset-name-input {
   width: 100%;
-  height: 44px;
+  height: var(--control-height);
   padding: 0 12px;
   border: 1px solid var(--control-border);
   border-radius: 10px;
@@ -1109,7 +1115,7 @@ svg {
 
 .select-field select {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 0 12px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
@@ -1121,7 +1127,7 @@ svg {
 
 .key-signature-select {
   width: 100%;
-  min-height: 44px;
+  min-height: var(--control-height);
   padding: 0 12px;
   border: 1px solid var(--control-border);
   border-radius: var(--radius-sm);
@@ -2182,12 +2188,12 @@ svg {
   font-size: 14px;
 }
 
-/* Settings controls share one 44px target and never break labels mid-word. */
+/* Settings controls share one target height and never break labels mid-word. */
 .settings-page .btn,
 .settings-page .chip,
 .settings-page .segment span,
 .settings-page select {
-  min-height: 44px;
+  min-height: var(--control-height);
 }
 
 .settings-page .btn,
@@ -2200,12 +2206,12 @@ svg {
 }
 
 .settings-page .btn {
-  height: 44px;
+  height: var(--control-height);
 }
 
 .settings-page .chip {
   display: inline-flex;
-  height: 44px;
+  height: var(--control-height);
   align-items: center;
   justify-content: center;
   padding-block: 0;
@@ -2220,7 +2226,7 @@ svg {
 .settings-page .segment span {
   display: flex;
   height: auto;
-  min-height: 44px;
+  min-height: var(--control-height);
   align-items: center;
   justify-content: center;
   padding: 6px 10px;
@@ -2228,7 +2234,7 @@ svg {
 }
 
 .settings-page select {
-  height: 44px;
+  height: var(--control-height);
 }
 
 .weak-banner {
@@ -2997,8 +3003,20 @@ button.melody-selection-item:focus-visible .melody-remove {
    Responsive
    ========================================================================== */
 
-/* Installed/PWA windows keep the brand header so the app identity stays
-   visible in every display mode. */
+/* Installed/PWA windows keep the brand header, but the header uses a solid
+   surface so the status-bar inset never reads as a blurred strip. */
+@media (display-mode: standalone) {
+  .app-header {
+    background: var(--color-surface);
+  }
+
+  .app-header::before {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+  }
+}
 
 @media (max-width: 760px) {
   :root {
