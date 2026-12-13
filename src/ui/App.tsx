@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ExerciseConfig } from '../domain/exercise';
 import { I18nProvider } from '../i18n/I18nContext';
 import { translate, type MessageKey } from '../i18n/messages';
@@ -18,6 +18,7 @@ import type {
   PracticeSession,
 } from '../storage/types';
 import { UpdatePrompt } from '../pwa/UpdatePrompt';
+import { useMediaQuery } from './hooks/useMediaQuery';
 import { useResolvedTheme } from './hooks/useResolvedTheme';
 import { PracticePage } from './pages/PracticePage';
 import { ProgressPage } from './pages/ProgressPage';
@@ -121,31 +122,14 @@ export function App() {
       window.matchMedia('(display-mode: standalone)').matches,
   );
 
-  const headerRef = useRef<HTMLElement | null>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const isMobileNav = useMediaQuery('(max-width: 760px)');
 
-  // The header is fixed so it never scrolls with the page; expose its measured
-  // height to CSS so the shell can reserve exactly that much space.
-  useLayoutEffect(() => {
-    const header = headerRef.current;
-    if (!header) return;
-
-    const apply = () => {
-      const height = header.getBoundingClientRect().height;
-      document.documentElement.style.setProperty('--app-header-height', `${height}px`);
-    };
-
-    apply();
-    const observer =
-      typeof ResizeObserver === 'function' ? new ResizeObserver(apply) : null;
-    observer?.observe(header);
-    window.addEventListener('resize', apply);
-    window.addEventListener('orientationchange', apply);
-    return () => {
-      observer?.disconnect();
-      window.removeEventListener('resize', apply);
-      window.removeEventListener('orientationchange', apply);
-    };
-  }, [loaded]);
+  // Reset the internal scroll container when changing destinations or when a
+  // practice session starts/ends.
+  useEffect(() => {
+    if (mainRef.current) mainRef.current.scrollTop = 0;
+  }, [route, practiceActive]);
 
   const theme = useResolvedTheme(settings.theme, settings.reduceMotion);
 
@@ -282,6 +266,32 @@ export function App() {
     [installPrompt, standalone],
   );
 
+  // Render the navigation once and place it either in the header (desktop) or
+  // as a direct shell child (mobile). Keeping it out of the scrolling area is
+  // what keeps taps reliable on iOS.
+  const navigation = (
+    <nav className="app-nav" aria-label={t('nav.main')}>
+      {NAV_ITEMS.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          className={`nav-button ${route === item.id ? 'is-active' : ''}`}
+          aria-current={route === item.id ? 'page' : undefined}
+          disabled={practiceActive && item.id !== 'practice'}
+          title={
+            practiceActive && item.id !== 'practice'
+              ? t('nav.sessionActiveHint')
+              : undefined
+          }
+          onClick={() => setRoute(item.id)}
+        >
+          <NavIcon id={item.id} />
+          <span>{t(item.labelKey)}</span>
+        </button>
+      ))}
+    </nav>
+  );
+
   if (!loaded) {
     return (
       <div className="app-loading" role="status">
@@ -296,7 +306,7 @@ export function App() {
         {t('nav.skipToContent')}
       </a>
       <div className="app-shell">
-        <header className="app-header" ref={headerRef}>
+        <header className="app-header">
           <div className="app-header-inner">
             <button
               type="button"
@@ -321,32 +331,15 @@ export function App() {
               <span className="brand-name">Music Note Trainer</span>
             </button>
 
-            <nav className="app-nav" aria-label={t('nav.main')}>
-              {NAV_ITEMS.map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={`nav-button ${route === item.id ? 'is-active' : ''}`}
-                  aria-current={route === item.id ? 'page' : undefined}
-                  disabled={practiceActive && item.id !== 'practice'}
-                  title={
-                    practiceActive && item.id !== 'practice'
-                      ? t('nav.sessionActiveHint')
-                      : undefined
-                  }
-                  onClick={() => setRoute(item.id)}
-                >
-                  <NavIcon id={item.id} />
-                  <span>{t(item.labelKey)}</span>
-                </button>
-              ))}
-            </nav>
+            {!isMobileNav && navigation}
           </div>
         </header>
 
+        {isMobileNav && navigation}
+
         <UpdatePrompt />
 
-        <main id="main" className="app-main" tabIndex={-1}>
+        <main id="main" className="app-main" tabIndex={-1} ref={mainRef}>
           {route === 'practice' && (
             <PracticePage
               settings={settings}

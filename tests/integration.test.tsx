@@ -91,6 +91,27 @@ describe('practice flow', () => {
     expect(screen.getByText('Accuracy by note')).toBeInTheDocument();
   });
 
+  it('keeps navigation usable after quitting a session', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Start practice' }));
+    const choices = await screen.findAllByRole('button', { name: /^Answer / });
+    await user.click(choices[0] as HTMLElement);
+
+    await user.click(screen.getByRole('button', { name: 'Quit' }));
+    await user.click(await screen.findByRole('button', { name: 'Quit session' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Start practice' }),
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Progress' }));
+    expect(
+      await screen.findByRole('heading', { name: 'Progress' }),
+    ).toBeInTheDocument();
+  });
+
   it('always uses multiple-choice answers for note reading', async () => {
     const user = userEvent.setup();
     render(<App />);

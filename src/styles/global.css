@@ -138,14 +138,15 @@
 }
 
 html {
+  height: 100%;
   -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-width: 320px;
-  min-height: 100dvh;
-  overflow-x: hidden;
+  height: 100%;
+  overflow: hidden;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   background:
@@ -299,20 +300,18 @@ svg {
    ========================================================================== */
 
 .app-shell {
+  position: relative;
   display: flex;
-  min-height: 100dvh;
+  height: 100dvh;
+  min-height: 0;
   flex-direction: column;
-  /* Reserve room for the fixed header. The JS-driven variable is measured
-     from the real header height; the fallback keeps the first paint stable. */
-  padding-top: var(--app-header-height, calc(66px + env(safe-area-inset-top)));
+  overflow: hidden;
 }
 
 .app-header {
-  position: fixed;
-  top: 0;
-  right: 0;
-  left: 0;
+  position: relative;
   z-index: var(--z-header);
+  flex-shrink: 0;
   border-bottom: 1px solid var(--glass-border);
 }
 
@@ -442,8 +441,12 @@ svg {
   flex: 1;
   width: 100%;
   max-width: var(--content-width);
+  min-height: 0;
   margin: 0 auto;
   padding: 32px 24px 72px;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .page {
@@ -2885,7 +2888,14 @@ button.melody-selection-item:focus-visible .melody-remove {
   }
 
   .app-shell {
-    padding-top: 0;
+    display: block;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .app-main {
+    overflow: visible;
   }
 
   body * {
@@ -2961,7 +2971,7 @@ button.melody-selection-item:focus-visible .melody-remove {
   }
 
   .app-nav {
-    position: fixed;
+    position: absolute;
     left: 50%;
     bottom: calc(var(--mobile-nav-bottom) + env(safe-area-inset-bottom));
     z-index: var(--z-nav);
