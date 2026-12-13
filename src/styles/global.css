@@ -309,6 +309,20 @@ svg {
   overflow: hidden;
 }
 
+/* iOS 26+ scroll-edge blur workaround: a small fixed, opaque strip at the
+   very top gives WebKit a colour extension for the status-bar area. */
+.pwa-top-strip {
+  display: none;
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: calc(var(--z-header) + 1);
+  height: max(12px, env(safe-area-inset-top));
+  background: var(--color-surface);
+  pointer-events: none;
+}
+
 .app-header {
   position: relative;
   z-index: var(--z-header);
@@ -3000,6 +3014,10 @@ button.melody-selection-item:focus-visible .melody-remove {
     backdrop-filter: none;
     box-shadow: none;
   }
+
+  .pwa-top-strip {
+    display: block;
+  }
 }
 
 .app-shell.is-standalone .app-header {
@@ -3011,6 +3029,10 @@ button.melody-selection-item:focus-visible .melody-remove {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
   box-shadow: none;
+}
+
+.app-shell.is-standalone .pwa-top-strip {
+  display: block;
 }
 
 @media (max-width: 760px) {

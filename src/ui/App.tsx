@@ -310,6 +310,10 @@ export function App() {
       <div
         className={`app-shell ${practiceActive ? 'is-practice-active' : ''} ${standalone ? 'is-standalone' : ''}`}
       >
+        {/* iOS 26+ paints a system blur over the top of installed PWAs unless
+            WebKit finds an opaque fixed bar there; this invisible strip is
+            that colour extension and never receives pointer events. */}
+        <div className="pwa-top-strip" aria-hidden="true" />
         <header className="app-header">
           <div className="app-header-inner">
             <button
