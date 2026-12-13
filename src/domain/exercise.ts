@@ -351,13 +351,20 @@ export function createNoteSequence(
   };
 }
 
+/** Maximum number of answer buttons shown in the melody-reading picker. */
+export const SEQUENCE_CHOICE_LIMIT = 12;
+
 /**
  * Notes the learner can pick from when answering a single-clef sequence.
- * Mirrors the pool used by createNoteSequence so every shown note is available.
+ * Mirrors the pool used by createNoteSequence so every shown note is available,
+ * but caps the picker at SEQUENCE_CHOICE_LIMIT buttons. The notes that actually
+ * appear in the sequence are always kept; the remaining slots are filled with
+ * notes spread evenly across the configured range.
  */
 export function buildSequenceChoiceNotes(
   config: ExerciseConfig,
   clef: Clef,
+  sequenceNotes: readonly Note[] = [],
 ): Note[] {
   const notes: Note[] = [];
   const seen = new Set<string>();
@@ -385,7 +392,22 @@ export function buildSequenceChoiceNotes(
     }
   }
 
-  return notes;
+  if (notes.length <= SEQUENCE_CHOICE_LIMIT) return notes;
+
+  const chosen = new Set<string>();
+  for (const note of sequenceNotes) {
+    const key = noteKey(note);
+    if (seen.has(key)) chosen.add(key);
+  }
+
+  const candidates = notes.filter((note) => !chosen.has(noteKey(note)));
+  const remaining = SEQUENCE_CHOICE_LIMIT - chosen.size;
+  for (let index = 0; index < remaining; index += 1) {
+    const pick = candidates[Math.floor((index * candidates.length) / remaining)];
+    if (pick) chosen.add(noteKey(pick));
+  }
+
+  return notes.filter((note) => chosen.has(noteKey(note)));
 }
 
 /** Parses whitespace-separated answers into a fixed-length slot list. */

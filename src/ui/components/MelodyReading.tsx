@@ -84,8 +84,8 @@ export function MelodyReading({
   const nextButtonRef = useRef<HTMLButtonElement>(null);
 
   const availableNotes = useMemo(
-    () => buildSequenceChoiceNotes(config, sequence.clef),
-    [config, sequence.clef],
+    () => buildSequenceChoiceNotes(config, sequence.clef, sequence.notes),
+    [config, sequence.clef, sequence.notes],
   );
 
   const clearPlaybackTimers = useCallback(() => {

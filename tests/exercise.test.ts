@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_EXERCISE_CONFIG,
+  SEQUENCE_CHOICE_LIMIT,
   buildSequenceChoiceNotes,
   createNoteSequence,
   createQuestionGenerator,
@@ -194,9 +195,27 @@ describe('question generation', () => {
       accidentalMode: 'sharps' as const,
     };
     const sequence = createNoteSequence(config, 4, seededRng(21));
-    const pool = buildSequenceChoiceNotes(config, sequence.clef);
+    const pool = buildSequenceChoiceNotes(config, sequence.clef, sequence.notes);
 
     expect(pool.length).toBeGreaterThan(0);
+    expect(pool.length).toBeLessThanOrEqual(SEQUENCE_CHOICE_LIMIT);
+    for (const note of sequence.notes) {
+      expect(pool).toContainEqual(note);
+    }
+  });
+
+  it('caps the picker at 12 buttons while keeping the sequence notes', () => {
+    const config = {
+      ...DEFAULT_EXERCISE_CONFIG,
+      clefMode: 'treble' as const,
+      noteRange: { min: -4, max: 12 },
+      accidentalMode: 'mixed' as const,
+    };
+    const sequence = createNoteSequence(config, 3, seededRng(7));
+    const pool = buildSequenceChoiceNotes(config, sequence.clef, sequence.notes);
+
+    expect(SEQUENCE_CHOICE_LIMIT).toBe(12);
+    expect(pool.length).toBe(SEQUENCE_CHOICE_LIMIT);
     for (const note of sequence.notes) {
       expect(pool).toContainEqual(note);
     }

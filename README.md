@@ -75,8 +75,8 @@ npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack
    Practice screen offers to resume or discard it.
 10. Use **Flashcards** to study a note and flip the card to reveal its name.
 11. Use **Melody reading** to read a three-note sequence from left to right, then tap
-    the available note buttons in that order. Undo removes the last pick; the answer
-    is checked note by note (pitch only; rhythm is not scored yet).
+    the available note buttons (up to 12) in that order. Undo removes the last pick; the
+    answer is checked note by note (pitch only; rhythm is not scored yet).
 12. For transposing instruments, choose a playback transposition (Bb, Eb, F, A,
     tenor sax). The staff and answers stay written; playback uses concert pitch.
 13. Switch the interface between English and Tiếng Việt in Settings → Language;
