@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   buildSequenceChoiceNotes,
   createNoteSequence,
@@ -20,6 +21,7 @@ interface MelodyReadingProps {
   noteSound: NoteSound;
   soundEnabled: boolean;
   theme: 'light' | 'dark';
+  mobileNav: boolean;
   onRunningChange?: (running: boolean) => void;
   onQuit: () => void;
 }
@@ -49,6 +51,7 @@ export function MelodyReading({
   noteSound,
   soundEnabled,
   theme,
+  mobileNav,
   onRunningChange,
   onQuit,
 }: MelodyReadingProps) {
@@ -372,6 +375,29 @@ export function MelodyReading({
     0,
     Math.min(100, ((attackTotalMs - attackRemaining) / attackTotalMs) * 100),
   );
+  const progressBar = isTimeAttack ? (
+    <ProgressBar
+      value={attackTotalMs - attackRemaining}
+      max={attackTotalMs}
+      label={t('melody.timeAttackRemainingLabel', { seconds: attackSecondsLeft })}
+    />
+  ) : total !== null ? (
+    <ProgressBar
+      value={answeredCount}
+      max={total}
+      label={t('melody.progressLabel', { answered: answeredCount, total })}
+    />
+  ) : (
+    <ProgressBar
+      value={answeredCount}
+      max={Math.max(answeredCount, 1)}
+      label={t('melody.progressLabelUnlimited', { answered: answeredCount })}
+    />
+  );
+  const sessionHeaderTarget =
+    typeof document === 'undefined'
+      ? null
+      : document.getElementById('practice-session-header');
 
   return (
     <section className="page practice-page melody-page">
@@ -401,25 +427,28 @@ export function MelodyReading({
         </div>
       </div>
 
-      {isTimeAttack ? (
-        <ProgressBar
-          value={attackTotalMs - attackRemaining}
-          max={attackTotalMs}
-          label={t('melody.timeAttackRemainingLabel', { seconds: attackSecondsLeft })}
-        />
-      ) : total !== null ? (
-        <ProgressBar
-          value={answeredCount}
-          max={total}
-          label={t('melody.progressLabel', { answered: answeredCount, total })}
-        />
-      ) : (
-        <ProgressBar
-          value={answeredCount}
-          max={Math.max(answeredCount, 1)}
-          label={t('melody.progressLabelUnlimited', { answered: answeredCount })}
-        />
-      )}
+      {mobileNav &&
+        sessionHeaderTarget &&
+        createPortal(
+          <div className="practice-session-header-content">
+            <div className="practice-session-progress">{progressBar}</div>
+            <span className="practice-session-count">
+              {isTimeAttack || total === null
+                ? String(answeredCount)
+                : `${Math.min(answeredCount, total)} / ${total}`}
+            </span>
+            <button
+              type="button"
+              className="btn btn-ghost btn-small"
+              onClick={handleQuit}
+            >
+              {t('session.quit')}
+            </button>
+          </div>,
+          sessionHeaderTarget,
+        )}
+
+      {progressBar}
 
       {isTimeAttack && timeAttackRemainingMs !== null ? (
         <div

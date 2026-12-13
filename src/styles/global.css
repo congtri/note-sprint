@@ -3180,6 +3180,17 @@ button.melody-selection-item:focus-visible .melody-remove {
     padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 
+  .melody-note-pool {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .melody-note-pool .chip {
+    min-width: 0;
+    padding-inline: 8px;
+  }
+
   .next-row,
   .melody-actions {
     position: sticky;

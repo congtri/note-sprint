@@ -579,6 +579,7 @@ export function PracticePage({
         noteSound={settings.noteSound}
         soundEnabled={settings.soundEnabled}
         theme={theme}
+        mobileNav={mobileNav}
         onRunningChange={setMelodyRunning}
         onQuit={() => {
           setMelodyRunning(false);
