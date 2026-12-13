@@ -3412,6 +3412,20 @@ button.melody-selection-item:focus-visible .melody-remove {
   }
 }
 
+/* On very short screens there is no room between the answers and the bottom
+   nav for a sticky action; keep it in the normal flow instead. */
+@media (max-width: 760px) and (max-height: 680px) {
+  .app-shell.is-standalone .next-row {
+    position: static;
+  }
+}
+
+@media (max-width: 760px) and (max-height: 680px) and (display-mode: standalone) {
+  .next-row {
+    position: static;
+  }
+}
+
 @media (max-width: 360px) {
   .app-main {
     padding-left: 12px;
