@@ -118,8 +118,10 @@ export function App() {
   const [standalone, setStandalone] = useState(
     () =>
       typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(display-mode: standalone)').matches,
+      ((typeof window.matchMedia === 'function' &&
+        window.matchMedia('(display-mode: standalone)').matches) ||
+        ('standalone' in window.navigator &&
+          (window.navigator as Navigator & { standalone?: boolean }).standalone === true)),
   );
 
   const mainRef = useRef<HTMLElement | null>(null);
@@ -305,7 +307,9 @@ export function App() {
       <a className="skip-link" href="#main">
         {t('nav.skipToContent')}
       </a>
-      <div className={`app-shell ${practiceActive ? 'is-practice-active' : ''}`}>
+      <div
+        className={`app-shell ${practiceActive ? 'is-practice-active' : ''} ${standalone ? 'is-standalone' : ''}`}
+      >
         <header className="app-header">
           <div className="app-header-inner">
             <button

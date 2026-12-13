@@ -3061,6 +3061,17 @@ button.melody-selection-item:focus-visible .melody-remove {
   }
 }
 
+.app-shell.is-standalone .app-header {
+  background: var(--color-surface);
+}
+
+.app-shell.is-standalone .app-header::before {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
 @media (max-width: 760px) {
   :root {
     --mobile-nav-bottom: 10px;
@@ -3177,6 +3188,11 @@ button.melody-selection-item:focus-visible .melody-remove {
 
   .next-row {
     position: static;
+  }
+
+  .app-shell.is-standalone .next-row {
+    position: sticky;
+    bottom: calc(101px + env(safe-area-inset-bottom));
   }
 
   .melody-actions {
@@ -3387,7 +3403,7 @@ button.melody-selection-item:focus-visible .melody-remove {
 @media (max-width: 760px) and (display-mode: standalone) {
   .next-row {
     position: sticky;
-    bottom: calc(var(--mobile-nav-clearance) + env(safe-area-inset-bottom));
+    bottom: calc(101px + env(safe-area-inset-bottom));
   }
 
   .feedback-slot {
