@@ -370,7 +370,9 @@ const en = {
   'melody.hint': 'Separate notes with spaces. Include the octave and any accidental.',
   'melody.availableNotes': 'Available notes',
   'melody.pickNote': 'Select {note}',
-  'melody.selectHint': 'Tap the notes in staff order. Use Undo to correct the last note.',
+  'melody.removeNote': 'Remove {note}',
+  'melody.selectHint':
+    'Tap the notes in staff order. Tap a selected note to remove it, or use Undo.',
   'melody.emptySelection': 'No notes selected yet.',
   'melody.undo': 'Undo',
   'melody.clearSelection': 'Clear',
@@ -778,7 +780,9 @@ const vi: Record<MessageKey, string> = {
   'melody.hint': 'Ngăn cách các nốt bằng dấu cách. Ghi cả cao độ và dấu hoá.',
   'melody.availableNotes': 'Các nốt có sẵn',
   'melody.pickNote': 'Chọn {note}',
-  'melody.selectHint': 'Chạm các nốt theo đúng thứ tự trên khuông. Dùng Hoàn tác để sửa nốt vừa chọn.',
+  'melody.removeNote': 'Xoá nốt {note}',
+  'melody.selectHint':
+    'Chạm các nốt theo đúng thứ tự trên khuông. Chạm nốt đã chọn để xoá, hoặc dùng Hoàn tác.',
   'melody.emptySelection': 'Chưa chọn nốt nào.',
   'melody.undo': 'Hoàn tác',
   'melody.clearSelection': 'Xoá hết',

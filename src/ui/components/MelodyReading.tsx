@@ -143,6 +143,11 @@ export function MelodyReading({
     setSelection((previous) => previous.slice(0, -1));
   };
 
+  const handleRemoveAt = (index: number) => {
+    if (checked) return;
+    setSelection((previous) => previous.filter((_, noteIndex) => noteIndex !== index));
+  };
+
   const handleClear = () => {
     if (checked) return;
     setSelection([]);
@@ -495,14 +500,41 @@ export function MelodyReading({
               selection.map((note, noteIndex) => {
                 const result = checked?.[noteIndex];
                 const state = result ? (result.correct ? 'is-correct' : 'is-wrong') : '';
-                return (
-                  <span
-                    key={`${note.letter}${note.accidental ?? ''}${note.octave}-${noteIndex}`}
-                    className={`melody-selection-item ${state}`}
-                  >
+                const label = noteLabel(note, noteNaming);
+                const content = (
+                  <>
                     <span className="melody-index">{noteIndex + 1}</span>
-                    <strong>{noteLabel(note, noteNaming)}</strong>
-                  </span>
+                    <strong>{label}</strong>
+                    {!checked && (
+                      <span className="melody-remove" aria-hidden="true">
+                        ×
+                      </span>
+                    )}
+                  </>
+                );
+
+                if (checked) {
+                  return (
+                    <span
+                      key={`${note.letter}${note.accidental ?? ''}${note.octave}-${noteIndex}`}
+                      className={`melody-selection-item ${state}`}
+                    >
+                      {content}
+                    </span>
+                  );
+                }
+
+                return (
+                  <button
+                    key={`${note.letter}${note.accidental ?? ''}${note.octave}-${noteIndex}`}
+                    type="button"
+                    className={`melody-selection-item ${state}`}
+                    onClick={() => handleRemoveAt(noteIndex)}
+                    aria-label={t('melody.removeNote', { note: label })}
+                    title={t('melody.removeNote', { note: label })}
+                  >
+                    {content}
+                  </button>
                 );
               })
             )}

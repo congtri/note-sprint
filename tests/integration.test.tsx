@@ -311,6 +311,25 @@ describe('new practice features', () => {
     ).toBeInTheDocument();
   });
 
+  it('removes a selected melody note when it is tapped again', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Melody reading' }));
+    await user.click(screen.getByRole('button', { name: 'Start practice' }));
+
+    const pool = await screen.findByRole('group', { name: 'Available notes' });
+    const options = within(pool).getAllByRole('button');
+    await user.click(options[0] as HTMLElement);
+    await user.click(options[1] as HTMLElement);
+
+    const selected = screen.getAllByRole('button', { name: /^Remove / });
+    expect(selected).toHaveLength(2);
+
+    await user.click(selected[0] as HTMLElement);
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(1);
+  });
+
   it('opens the pitch check tool', async () => {
     const user = userEvent.setup();
     render(<App />);
