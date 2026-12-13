@@ -62,8 +62,8 @@
   --radius-xl: 28px;
 
   /* Layout */
-  --content-width: 1040px;
-  --practice-width: 820px;
+  --content-width: max(1040px, min(1400px, 92vw));
+  --practice-width: max(820px, min(1160px, 86vw));
   --nav-height: 64px;
   --z-header: 20;
   --z-nav: 30;
@@ -644,9 +644,8 @@ svg {
 .mode-grid {
   display: grid;
   width: 100%;
-  max-width: 620px;
   margin: 0 auto;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -765,7 +764,6 @@ svg {
 .mode-action {
   display: flex;
   width: 100%;
-  max-width: 620px;
   margin: 20px auto 0;
   flex-direction: column;
   gap: 12px;
@@ -3033,6 +3031,12 @@ button.melody-selection-item:focus-visible .melody-remove {
 
 .app-shell.is-standalone .pwa-top-strip {
   display: block;
+}
+
+@media (max-width: 900px) {
+  .mode-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 760px) {
