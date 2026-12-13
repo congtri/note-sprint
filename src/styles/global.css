@@ -3169,8 +3169,7 @@ button.melody-selection-item:focus-visible .melody-remove {
     padding-inline: 8px;
   }
 
-  .next-row,
-  .melody-actions {
+  .next-row {
     position: sticky;
     bottom: calc(var(--mobile-nav-clearance) + env(safe-area-inset-bottom));
     z-index: 12;
@@ -3183,29 +3182,6 @@ button.melody-selection-item:focus-visible .melody-remove {
   .app-shell.is-standalone .next-row {
     position: sticky;
     bottom: calc(var(--mobile-nav-clearance) + env(safe-area-inset-bottom));
-  }
-
-  .melody-actions {
-    isolation: isolate;
-    margin: 0 -6px -6px;
-    padding: 6px;
-    border-radius: 18px;
-    background: var(--glass-nav-bg);
-    box-shadow: 0 6px 18px rgba(20, 30, 60, 0.12);
-    -webkit-backdrop-filter: blur(16px) saturate(160%);
-    backdrop-filter: blur(16px) saturate(160%);
-  }
-
-  .melody-actions.is-static {
-    position: static;
-    isolation: auto;
-    margin: 4px 0 0;
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-    box-shadow: none;
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
   }
 
   .stat-grid {

@@ -651,7 +651,7 @@ export function MelodyReading({
           )}
         </div>
 
-        <div className={`melody-actions${checked ? ' is-static' : ''}`}>
+        <div className="melody-actions">
           <button
             type="button"
             ref={nextButtonRef}
