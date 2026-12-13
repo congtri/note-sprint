@@ -24,7 +24,7 @@ export function createDefaultSettings(now: string = new Date().toISOString()): A
     defaultAccidentalMode: DEFAULT_EXERCISE_CONFIG.accidentalMode,
     defaultKeySignature: DEFAULT_EXERCISE_CONFIG.keySignature,
     defaultTransposition: DEFAULT_EXERCISE_CONFIG.transposition,
-    soundEnabled: false,
+    soundEnabled: true,
     reduceMotion: false,
     updatedAt: now,
   };

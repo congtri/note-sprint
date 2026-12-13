@@ -3304,6 +3304,17 @@ button.melody-selection-item:focus-visible .melody-remove {
   }
 }
 
+@media (max-width: 760px) and (display-mode: standalone) {
+  .next-row {
+    position: sticky;
+    bottom: calc(var(--mobile-nav-clearance) + env(safe-area-inset-bottom));
+  }
+
+  .feedback-slot {
+    padding-bottom: 54px;
+  }
+}
+
 @media (max-width: 360px) {
   .app-main {
     padding-left: 12px;

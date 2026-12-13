@@ -302,7 +302,7 @@ describe('lenient stored settings parsing', () => {
     const settings = parseSettings({ theme: 'broken', soundEnabled: 'yes' });
     expect(settings.language).toBe('vi');
     expect(settings.theme).toBe('system');
-    expect(settings.soundEnabled).toBe(false);
+    expect(settings.soundEnabled).toBe(true);
     expect(settings.id).toBe('settings');
     expect(settings.defaultQuestionCount).toBe(20);
   });
