@@ -305,7 +305,7 @@ export function App() {
       <a className="skip-link" href="#main">
         {t('nav.skipToContent')}
       </a>
-      <div className="app-shell">
+      <div className={`app-shell ${practiceActive ? 'is-practice-active' : ''}`}>
         <header className="app-header">
           <div className="app-header-inner">
             <button
@@ -331,6 +331,7 @@ export function App() {
               <span className="brand-name">Music Note Trainer</span>
             </button>
 
+            <div id="practice-session-header" className="practice-session-header" />
             {!isMobileNav && navigation}
           </div>
         </header>
@@ -353,6 +354,7 @@ export function App() {
               onClearFocus={() => setFocusTargets(null)}
               onViewProgress={() => setRoute('progress')}
               onSessionActiveChange={setPracticeActive}
+              mobileNav={isMobileNav}
             />
           )}
           {route === 'progress' && (

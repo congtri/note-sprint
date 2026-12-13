@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { createId, type ExerciseConfig } from '../../domain/exercise';
 import { formatNote, notesEqual, transposeNote, type Note } from '../../domain/notes';
 import {
@@ -171,6 +172,7 @@ interface PracticePageProps {
   onClearFocus: () => void;
   onViewProgress: () => void;
   onSessionActiveChange: (active: boolean) => void;
+  mobileNav: boolean;
 }
 
 export function PracticePage({
@@ -185,6 +187,7 @@ export function PracticePage({
   onClearFocus,
   onViewProgress,
   onSessionActiveChange,
+  mobileNav,
 }: PracticePageProps) {
   const baseConfig = useMemo<ExerciseConfig>(
     () => ({
@@ -610,6 +613,29 @@ export function PracticePage({
       Math.min(100, ((attackTotalMs - attackRemaining) / attackTotalMs) * 100),
     );
     const attackIsUrgent = timeAttackRemainingMs !== null && timeAttackRemainingMs <= 10000;
+    const progressBar = isTimeAttack ? (
+      <ProgressBar
+        value={attackTotalMs - attackRemaining}
+        max={attackTotalMs}
+        label={t('session.timeAttackProgressLabel', { seconds: attackSecondsLeft })}
+      />
+    ) : total !== null ? (
+      <ProgressBar
+        value={answeredCount}
+        max={total}
+        label={t('session.progressLabel', { answered: answeredCount, total })}
+      />
+    ) : (
+      <ProgressBar
+        value={answeredCount}
+        max={Math.max(answeredCount, 1)}
+        label={t('session.progressLabelUnlimited', { answered: answeredCount })}
+      />
+    );
+    const sessionHeaderTarget =
+      typeof document === 'undefined'
+        ? null
+        : document.getElementById('practice-session-header');
 
     return (
       <section className="page practice-page">
@@ -642,31 +668,50 @@ export function PracticePage({
                 {t('session.finish')}
               </button>
             )}
-            <button type="button" className="btn btn-ghost btn-small" onClick={handleQuit}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-small session-quit"
+              onClick={handleQuit}
+            >
               {t('session.quit')}
             </button>
           </div>
         </div>
 
-        {isTimeAttack ? (
-          <ProgressBar
-            value={attackTotalMs - attackRemaining}
-            max={attackTotalMs}
-            label={t('session.timeAttackProgressLabel', { seconds: attackSecondsLeft })}
-          />
-        ) : total !== null ? (
-          <ProgressBar
-            value={answeredCount}
-            max={total}
-            label={t('session.progressLabel', { answered: answeredCount, total })}
-          />
-        ) : (
-          <ProgressBar
-            value={answeredCount}
-            max={Math.max(answeredCount, 1)}
-            label={t('session.progressLabelUnlimited', { answered: answeredCount })}
-          />
-        )}
+        {progressBar}
+
+        {mobileNav &&
+          sessionHeaderTarget &&
+          createPortal(
+            <div className="practice-session-header-content">
+              <div className="practice-session-progress">{progressBar}</div>
+              <span className="practice-session-count">
+                {isTimeAttack
+                  ? String(answeredCount)
+                  : isUnlimited
+                    ? String(answeredCount)
+                    : `${Math.min(answeredCount, total ?? 0)} / ${total ?? 0}`}
+              </span>
+              {(isUnlimited || isTimeAttack) &&
+                (isTimeAttack || answeredCount > 0) && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-small"
+                    onClick={() => void session.finish()}
+                  >
+                    {t('session.finish')}
+                  </button>
+                )}
+              <button
+                type="button"
+                className="btn btn-ghost btn-small"
+                onClick={handleQuit}
+              >
+                {t('session.quit')}
+              </button>
+            </div>,
+            sessionHeaderTarget,
+          )}
 
         {isTimeAttack && timeAttackRemainingMs !== null ? (
           <div
@@ -757,9 +802,33 @@ export function PracticePage({
         )}
 
         <div className="answer-area">
-          <h2 className="question-heading">
-            {isListening ? t('session.questionListening') : t('session.question')}
-            {!isListening && <span className="keyboard-hint">A4</span>}
+          <h2
+            className={`question-heading ${feedback ? (feedback.isCorrect ? 'is-correct' : 'is-wrong') : ''}`}
+            aria-live={feedback ? 'polite' : undefined}
+          >
+            {feedback ? (
+              <>
+                <span className="answer-explanation">
+                  {feedback.timedOut
+                    ? t('session.timedOut')
+                    : feedback.isCorrect
+                      ? t('session.correct')
+                      : t('session.wrong')}
+                  {', '}
+                  {feedback.timedOut
+                    ? t('session.timedOutDetailLabel')
+                    : feedback.isCorrect
+                      ? t('session.correctDetailLabel')
+                      : t('session.correctAnswerLabel')}
+                </span>
+                <span>{label(feedback.question.note)}</span>
+              </>
+            ) : isListening ? (
+              t('session.questionListening')
+            ) : (
+              t('session.question')
+            )}
+            {!feedback && !isListening && <span className="keyboard-hint">A4</span>}
           </h2>
 
           <p className="field-hint">{t('session.answerExample')}</p>
@@ -785,35 +854,6 @@ export function PracticePage({
               );
             })}
           </div>
-        </div>
-
-        <div className="feedback-slot" aria-live="polite" aria-atomic="true">
-          {feedback && question && (
-            <div
-              className={`feedback ${feedback.isCorrect ? 'is-correct' : 'is-wrong'}`}
-            >
-              <strong>
-                {feedback.timedOut
-                  ? t('session.timedOut')
-                  : feedback.isCorrect
-                    ? t('session.correct')
-                    : t('session.wrong')}
-              </strong>
-              <span>
-                {feedback.timedOut
-                  ? t('session.timedOutDetail', {
-                      note: label(feedback.question.note),
-                    })
-                  : feedback.isCorrect
-                    ? t('session.correctDetail', {
-                        note: label(feedback.question.note),
-                      })
-                    : t('session.correctAnswer', {
-                        note: label(feedback.question.note),
-                      })}
-              </span>
-            </div>
-          )}
         </div>
 
         {feedback && (

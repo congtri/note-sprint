@@ -344,6 +344,12 @@ svg {
   gap: 16px;
 }
 
+.practice-session-header {
+  display: none;
+  min-width: 0;
+  flex: 1;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
@@ -1482,6 +1488,38 @@ svg {
   gap: 12px;
   font-size: 16px;
   font-weight: 600;
+}
+
+.question-heading.is-correct,
+.question-heading.is-wrong {
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 16px;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.answer-explanation {
+  display: flex;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.question-heading.is-correct {
+  border-color: var(--color-success);
+  background: var(--color-success-soft);
+  color: var(--color-success-text);
+}
+
+.question-heading.is-wrong {
+  border-color: var(--color-error);
+  background: var(--color-error-soft);
+  color: var(--color-error-text);
 }
 
 .keyboard-hint {
@@ -3039,6 +3077,48 @@ button.melody-selection-item:focus-visible .melody-remove {
 
   .brand {
     display: inline-flex;
+  }
+
+  .app-shell.is-practice-active .brand-name {
+    display: none;
+  }
+
+  .app-shell.is-practice-active .practice-session-header {
+    display: flex;
+  }
+
+  .practice-session-header-content {
+    display: flex;
+    min-width: 0;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .practice-session-progress {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .practice-session-header-content .btn {
+    flex-shrink: 0;
+  }
+
+  .practice-session-count {
+    flex-shrink: 0;
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .practice-page > .progress,
+  .session-quit {
+    display: none;
+  }
+
+  .session-bar {
+    display: none;
   }
 
   .app-nav {

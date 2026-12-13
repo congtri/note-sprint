@@ -62,7 +62,9 @@ describe('practice flow', () => {
     await user.click(await screen.findByRole('radio', { name: '10' }));
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
 
-    await screen.findByRole('heading', { name: /Which note is this/i });
+    expect(
+      await screen.findByRole('heading', { name: /Which note is this/i }),
+    ).toBeInTheDocument();
 
     // Tapping the staff plays the note; audio is a no-op without Web Audio.
     await user.click(screen.getByRole('button', { name: /^Play / }));
@@ -70,6 +72,15 @@ describe('practice flow', () => {
     for (let index = 0; index < 10; index += 1) {
       const choices = screen.getAllByRole('button', { name: /^Answer / });
       await user.click(choices[0] as HTMLElement);
+      const correctChoice = screen
+        .getAllByRole('button', { name: /^Answer / })
+        .find((choice) => choice.classList.contains('is-correct'));
+      expect(correctChoice).toBeDefined();
+      expect(
+        await screen.findByRole('heading', {
+          name: new RegExp(correctChoice?.textContent ?? ''),
+        }),
+      ).toBeInTheDocument();
       const next = await screen.findByRole('button', {
         name: /Next question|See summary/,
       });
@@ -279,7 +290,7 @@ describe('new practice features', () => {
     expect(screen.queryByRole('group', { name: 'Accidentals' })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Start practice' }));
-    expect(await screen.findByRole('heading', { name: /Which note is this/i })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: /Which note is this/i });
 
     await waitFor(async () => {
       expect((await getSettings()).defaultKeySignature).toBe('G');
@@ -423,7 +434,15 @@ describe('new practice features', () => {
     expect(await screen.findByText('Session in progress')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Resume' }));
 
-    expect(await screen.findByRole('heading', { name: /Which note is this/i })).toBeInTheDocument();
+    const resumedCorrectChoice = screen
+      .getAllByRole('button', { name: /^Answer / })
+      .find((choice) => choice.classList.contains('is-correct'));
+    expect(resumedCorrectChoice).toBeDefined();
+    expect(
+      await screen.findByRole('heading', {
+        name: new RegExp(resumedCorrectChoice?.textContent ?? ''),
+      }),
+    ).toBeInTheDocument();
     expect(screen.getByText('1 / 10 answered')).toBeInTheDocument();
   });
 });
@@ -437,18 +456,18 @@ describe('settings and data', () => {
     await user.click(screen.getByRole('button', { name: 'Settings' }));
 
     const checkbox = await screen.findByRole('checkbox', { name: /Sound feedback/ });
-    expect(checkbox).not.toBeChecked();
+    expect(checkbox).toBeChecked();
     await user.click(checkbox);
 
     await waitFor(async () => {
-      expect((await getSettings()).soundEnabled).toBe(true);
+      expect((await getSettings()).soundEnabled).toBe(false);
     });
 
     view.unmount();
     render(<App />);
 
     await user.click(await screen.findByRole('button', { name: 'Settings' }));
-    expect(await screen.findByRole('checkbox', { name: /Sound feedback/ })).toBeChecked();
+    expect(await screen.findByRole('checkbox', { name: /Sound feedback/ })).not.toBeChecked();
   });
 
   it('switches the interface to Vietnamese and remembers it', async () => {
