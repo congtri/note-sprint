@@ -139,7 +139,6 @@
 
 html {
   -webkit-text-size-adjust: 100%;
-  overscroll-behavior-y: none;
 }
 
 body {
@@ -147,7 +146,6 @@ body {
   min-width: 320px;
   min-height: 100dvh;
   overflow-x: hidden;
-  overscroll-behavior-y: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   background:
