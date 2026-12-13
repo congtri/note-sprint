@@ -73,14 +73,12 @@ npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack
    auto-advance, and JSON export/import/reset.
 9. An interrupted session is saved after every answer; after a reload the
    Practice screen offers to resume or discard it.
-10. Use **Pitch check (microphone)** on the setup screen to play or sing a
-    displayed note and see whether the detected pitch matches.
+10. Use **Flashcards** to study a note and flip the card to reveal its name.
 11. Use **Melody reading** to read a three-note sequence from left to right, then tap
     the available note buttons in that order. Undo removes the last pick; the answer
     is checked note by note (pitch only; rhythm is not scored yet).
 12. For transposing instruments, choose a playback transposition (Bb, Eb, F, A,
-    tenor sax). The staff and answers stay written; playback and pitch check use
-    concert pitch.
+    tenor sax). The staff and answers stay written; playback uses concert pitch.
 13. Switch the interface between English and Tiếng Việt in Settings → Language;
     the choice is persisted locally.
 
@@ -111,13 +109,11 @@ src/
   i18n/                   language type, English/Vietnamese messages, React context
   ui/                     React components, pages, hooks, styles, Web Audio feedback/note synth
     components/Worksheet.tsx  printable worksheet overlay
-    components/PitchCheck.tsx microphone pitch tool
+    components/Flashcard.tsx  flip-card note study tool
     components/MelodyReading.tsx three-note reading tool
     components/SequenceStaff.tsx multi-note VexFlow staff
     components/TrendChart.tsx dependency-free SVG trend chart
     noteLabels.ts         letter/solfège display names, including accidentals and keys
-    pitchDetection.ts     autocorrelation pitch detection + frequency/label mapping
-    hooks/usePitchDetection.ts  microphone stream + analyser lifecycle
   pwa/UpdatePrompt.tsx    service-worker update / offline-ready prompt
   styles/global.css       responsive light/dark theme, print styles
 tests/                    note mapping, exercise, progress, i18n, audio, storage, UI flow
@@ -222,7 +218,6 @@ Covered by automated tests:
 - Range validation, both-clef generation, balanced distribution (shuffled-bag), no immediate repeats
 - Accidental modes, key signatures (major + relative minor), accidental display/parsing, and accidental-aware choices
 - Instrument range profile matching and written-to-concert transposition
-- Pitch detection (sine/harmonic tones, silence rejection) and frequency-to-note/cents mapping
 - Three-note melody generation, ordered note-picker answers, and picker-pool coverage
 - Answer parsing (A–G with optional sharps/flats), correctness, accuracy, average response time, streaks, completion
 - Progress aggregation, per-note accuracy, weak-note sample thresholds, daily summary, trend, streaks,
@@ -233,7 +228,8 @@ Covered by automated tests:
 - Language catalogue completeness, interpolation, plural forms
 - UI: configure and finish a 10-question session, note playback tap, multiple-choice only,
   duplicate-submit prevention, English ↔ Vietnamese switching and persistence, solfège labels,
-  saved presets, printable worksheet, ear training, time attack, resume, reset confirmation
+  saved presets, printable worksheet, ear training, time attack, resume, reset confirmation,
+  flashcard reveal and advance
 
 Manual checks performed in a production build at desktop and narrow widths: setup, treble/bass
 rendering, ledger lines, multiple choice answering, feedback, summary, progress,
@@ -261,12 +257,12 @@ settings, light/dark themes, and offline reload.
 - Key signatures cover major and relative-minor keys; modal keys are not offered.
 - Instrument profiles are written-range presets; playback transposition supports common
   Bb/Eb/F/A instruments but there is no custom or per-instrument transposition editor.
-- Microphone input is a standalone pitch-check tool, not a scored answer mode.
+- Microphone pitch detection is not part of the app; flashcards replace the old
+  pitch-check tool.
 - Melody reading covers three-note pitch sequences; rhythm, rests, timing and longer melodies are
   not implemented.
 - No interval/chord recognition.
 - Ear training covers single-note identification, not a full curriculum.
-- No microphone pitch detection.
 - No progress filters by session mode (ear training vs reading).
 - No explicit low/middle/high region chips; the custom lowest/highest note selectors cover the same
   need.

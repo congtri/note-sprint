@@ -362,21 +362,31 @@ describe('new practice features', () => {
     expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(1);
   });
 
-  it('opens the pitch check tool', async () => {
+  it('opens the flashcard study tool', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(
-      await screen.findByRole('button', { name: 'Pitch check (microphone)' }),
-    );
-    expect(screen.queryByRole('dialog', { name: 'Pitch check' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Open pitch check' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Pitch check' });
-    expect(within(dialog).getByRole('button', { name: 'Start listening' })).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: 'Play reference' })).toBeInTheDocument();
+    await user.click(await screen.findByRole('button', { name: 'Flashcards' }));
+    expect(
+      screen.queryByRole('dialog', { name: 'Flashcards' }),
+    ).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open flashcards' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Flashcards' });
+
+    await user.click(within(dialog).getByRole('button', { name: 'Reveal answer' }));
+    expect(
+      within(dialog).getByRole('button', { name: 'Hide answer' }),
+    ).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: 'Next card' }));
+    expect(
+      within(dialog).getByRole('button', { name: 'Reveal answer' }),
+    ).toBeInTheDocument();
 
     await user.click(within(dialog).getByRole('button', { name: 'Close' }));
-    expect(screen.queryByRole('dialog', { name: 'Pitch check' })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('dialog', { name: 'Flashcards' }),
+    ).not.toBeInTheDocument();
   });
 
   it('saves a playback transposition for transposing instruments', async () => {

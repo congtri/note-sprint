@@ -24,7 +24,7 @@ import type { MessageKey } from '../../i18n/messages';
 import { ConfirmDialog } from '../components/Dialog';
 import { ExerciseConfigFields } from '../components/ExerciseConfigFields';
 import { MelodyReading } from '../components/MelodyReading';
-import { PitchCheck } from '../components/PitchCheck';
+import { Flashcard } from '../components/Flashcard';
 import { ProgressBar } from '../components/ProgressBar';
 import { Staff } from '../components/Staff';
 import { Worksheet } from '../components/Worksheet';
@@ -32,7 +32,7 @@ import { usePracticeSession } from '../hooks/usePracticeSession';
 import { noteLabel, keySignatureLabel, transpositionLabel } from '../noteLabels';
 import { playFeedbackSound, playPianoNote } from '../sound';
 
-type PracticeMode = 'reading' | 'listening' | 'melody' | 'pitch';
+type PracticeMode = 'reading' | 'listening' | 'melody' | 'flashcards';
 
 interface PracticeModeOption {
   id: PracticeMode;
@@ -61,10 +61,10 @@ const PRACTICE_MODES: readonly PracticeModeOption[] = [
     ariaKey: 'melody.open',
   },
   {
-    id: 'pitch',
-    titleKey: 'practice.mode.pitch.title',
-    descKey: 'practice.mode.pitch.desc',
-    ariaKey: 'pitch.open',
+    id: 'flashcards',
+    titleKey: 'practice.mode.flashcards.title',
+    descKey: 'practice.mode.flashcards.desc',
+    ariaKey: 'flashcards.open',
   },
 ];
 
@@ -136,9 +136,9 @@ function PracticeModeIcon({ mode }: { mode: PracticeMode }) {
       aria-hidden="true"
       focusable="false"
     >
-      <rect x="9" y="3" width="6" height="11" rx="3" />
-      <path d="M5.5 11a6.5 6.5 0 0 0 13 0" />
-      <path d="M12 17.5V21M9 21h6" />
+      <rect x="3.5" y="6" width="13" height="14" rx="2.5" />
+      <path d="M7 3.5h10.5A3.5 3.5 0 0 1 21 7v10.5" />
+      <path d="M6.5 11h7M6.5 14.5h5" />
     </svg>
   );
 }
@@ -229,7 +229,7 @@ export function PracticePage({
   const [presetName, setPresetName] = useState('');
   const [resumeSnapshot, setResumeSnapshot] = useState<ActiveSessionSnapshot | null>(null);
   const [worksheetOpen, setWorksheetOpen] = useState(false);
-  const [pitchCheckOpen, setPitchCheckOpen] = useState(false);
+  const [flashcardOpen, setFlashcardOpen] = useState(false);
   const [melodyActive, setMelodyActive] = useState(false);
   const [melodyRunning, setMelodyRunning] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -439,8 +439,8 @@ export function PracticePage({
       setMelodyActive(true);
       return;
     }
-    if (practiceMode === 'pitch') {
-      setPitchCheckOpen(true);
+    if (practiceMode === 'flashcards') {
+      setFlashcardOpen(true);
       return;
     }
     handleStart();
@@ -1011,7 +1011,7 @@ export function PracticePage({
   }
 
   const primaryLabel =
-    practiceMode === 'pitch' ? t('practice.startPitch') : t('practice.start');
+    practiceMode === 'flashcards' ? t('practice.startFlashcards') : t('practice.start');
 
   return (
     <section className="page practice-page">
@@ -1273,14 +1273,14 @@ export function PracticePage({
         config={draft}
         onClose={() => setWorksheetOpen(false)}
       />
-      <PitchCheck
-        open={pitchCheckOpen}
+      <Flashcard
+        open={flashcardOpen}
         config={draft}
         noteNaming={settings.noteNaming}
         noteSound={settings.noteSound}
         soundEnabled={settings.soundEnabled}
         theme={theme}
-        onClose={() => setPitchCheckOpen(false)}
+        onClose={() => setFlashcardOpen(false)}
       />
     </section>
   );

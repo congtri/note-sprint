@@ -2470,135 +2470,6 @@ svg {
   margin-top: 10px;
 }
 
-.pitch-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-dialog);
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  padding-top: calc(20px + env(safe-area-inset-top));
-  padding-bottom: calc(20px + env(safe-area-inset-bottom));
-  background: rgba(16, 19, 29, 0.4);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  overflow: auto;
-}
-
-.pitch-panel {
-  width: min(720px, 100%);
-  max-height: calc(100dvh - 40px);
-  overflow: auto;
-  padding: 20px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-md);
-}
-
-.pitch-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.pitch-header h2 {
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.pitch-header p {
-  margin-top: 4px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
-.pitch-staff {
-  margin-top: 16px;
-  padding: 12px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface-soft);
-}
-
-.pitch-detected {
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 14px;
-  padding: 10px;
-  border-radius: 14px;
-  background: var(--color-primary-soft);
-}
-
-.pitch-detected.is-correct {
-  background: var(--color-success-soft);
-  color: var(--color-success-text);
-}
-
-.pitch-detected-label {
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.pitch-detected-note {
-  font-size: 28px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.pitch-cents {
-  color: var(--color-text-muted);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.pitch-meter {
-  margin-top: 10px;
-}
-
-.pitch-meter-track {
-  position: relative;
-  height: 10px;
-  border-radius: 999px;
-  background: var(--color-track);
-}
-
-.pitch-meter-center {
-  position: absolute;
-  top: -3px;
-  left: 50%;
-  width: 1px;
-  height: 16px;
-  background: var(--color-text-muted);
-}
-
-.pitch-meter-needle {
-  position: absolute;
-  top: -5px;
-  width: 4px;
-  height: 20px;
-  border-radius: 2px;
-  background: var(--color-warning);
-  transform: translateX(-50%);
-  transition: left 80ms linear;
-}
-
-.pitch-meter.is-in-tune .pitch-meter-needle {
-  background: var(--color-success);
-}
-
-.pitch-status {
-  margin-top: 10px;
-  color: var(--color-text-muted);
-  font-size: 13px;
-  text-align: center;
-}
-
 .pitch-hint {
   margin-top: 4px;
   color: var(--color-text-muted);
@@ -2606,15 +2477,85 @@ svg {
   text-align: center;
 }
 
-.pitch-actions {
+.flashcard-instructions {
+  margin-top: 8px;
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.flashcard-card {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 10px 10px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-soft);
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.flashcard-card:hover {
+  border-color: var(--color-primary);
+}
+
+.flashcard-card.is-revealed {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
+}
+
+.flashcard-card:active {
+  transform: scale(0.995);
+}
+
+.flashcard-staff {
+  display: block;
+  pointer-events: none;
+}
+
+.flashcard-face {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 10px;
+}
+
+.flashcard-answer {
+  font-size: 36px;
+  font-weight: 700;
+  color: var(--color-primary-strong);
+  letter-spacing: -0.02em;
+}
+
+.flashcard-prompt {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.flashcard-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.flashcard-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
+  gap: 10px;
   margin-top: 16px;
 }
 
-.pitch-actions > .btn {
+.flashcard-actions .btn {
   flex: 1 1 8rem;
 }
 
@@ -3401,14 +3342,6 @@ button.melody-selection-item:focus-visible .melody-remove {
 
   .worksheet-answers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .pitch-header {
-    flex-direction: column;
-  }
-
-  .pitch-actions .btn {
-    flex: 1 1 100%;
   }
 }
 
