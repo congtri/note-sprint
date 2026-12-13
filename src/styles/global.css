@@ -3172,11 +3172,12 @@ button.melody-selection-item:focus-visible .melody-remove {
   }
 
   .app-main {
-    padding: 24px 16px calc(96px + env(safe-area-inset-bottom));
+    padding: 24px 16px 0;
   }
 
   .page {
     gap: 16px;
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
   }
 
   .next-row,
@@ -3192,7 +3193,7 @@ button.melody-selection-item:focus-visible .melody-remove {
 
   .app-shell.is-standalone .next-row {
     position: sticky;
-    bottom: calc(101px + env(safe-area-inset-bottom));
+    bottom: calc(var(--mobile-nav-clearance) + env(safe-area-inset-bottom));
   }
 
   .melody-actions {
@@ -3403,7 +3404,7 @@ button.melody-selection-item:focus-visible .melody-remove {
 @media (max-width: 760px) and (display-mode: standalone) {
   .next-row {
     position: sticky;
-    bottom: calc(101px + env(safe-area-inset-bottom));
+    bottom: calc(var(--mobile-nav-clearance) + env(safe-area-inset-bottom));
   }
 
   .feedback-slot {
