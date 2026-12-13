@@ -23,9 +23,12 @@ export type ThemePreference = 'light' | 'dark' | 'system';
 export type NoteSound = 'piano' | 'synth';
 export type NoteNaming = 'letter' | 'solfege';
 export type DailyGoalQuestions = 0 | 10 | 20 | 30 | 50;
+/** Seconds a flashcard note stays visible before the answer choices appear. */
+export type FlashcardRevealSec = 1 | 2 | 3 | 5 | 8 | 10;
 
 export const NOTE_NAMING_OPTIONS: readonly NoteNaming[] = ['letter', 'solfege'];
 export const DAILY_GOAL_OPTIONS: readonly DailyGoalQuestions[] = [0, 10, 20, 30, 50];
+export const FLASHCARD_REVEAL_OPTIONS: readonly FlashcardRevealSec[] = [1, 2, 3, 5, 8, 10];
 
 /** A named practice setup the user can reapply from the setup screen. */
 export interface PracticePreset {
@@ -51,6 +54,8 @@ export interface AppSettings {
   noteNaming: NoteNaming;
   dailyGoalQuestions: DailyGoalQuestions;
   autoAdvance: boolean;
+  /** How long a flashcard note stays visible before the answer phase. */
+  flashcardRevealSec: FlashcardRevealSec;
   presets: PracticePreset[];
   defaultClef: ClefMode;
   defaultNoteRange: NoteRange;

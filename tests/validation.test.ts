@@ -262,6 +262,16 @@ describe('import validation', () => {
     expect(result.errors.join(' ')).toMatch(/defaultAccidentalMode/i);
   });
 
+  it('rejects an unsupported flashcard display time', () => {
+    const bundle = makeBundle();
+    const result = validateImportBundle({
+      ...bundle,
+      settings: { ...bundle.settings, flashcardRevealSec: 7 },
+    });
+    expect(result.ok).toBe(false);
+    expect(result.errors.join(' ')).toMatch(/flashcardRevealSec/i);
+  });
+
   it('rejects an unsupported key signature', () => {
     const bundle = makeBundle();
     const result = validateImportBundle({
@@ -303,6 +313,7 @@ describe('lenient stored settings parsing', () => {
     expect(settings.language).toBe('vi');
     expect(settings.theme).toBe('system');
     expect(settings.soundEnabled).toBe(true);
+    expect(settings.flashcardRevealSec).toBe(3);
     expect(settings.id).toBe('settings');
     expect(settings.defaultQuestionCount).toBe(20);
   });
@@ -317,6 +328,7 @@ describe('lenient stored settings parsing', () => {
       defaultAnswerMode: 'keyboard',
       soundEnabled: true,
       reduceMotion: true,
+      flashcardRevealSec: 5,
       updatedAt: '2026-05-10T08:00:00.000Z',
     });
     expect(settings).toMatchObject({
@@ -328,6 +340,7 @@ describe('lenient stored settings parsing', () => {
       defaultAnswerMode: 'keyboard',
       soundEnabled: true,
       reduceMotion: true,
+      flashcardRevealSec: 5,
     });
   });
 

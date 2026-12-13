@@ -2503,80 +2503,68 @@ svg {
   font-size: 13px;
 }
 
-.flashcard-card {
-  display: block;
-  width: 100%;
-  margin-top: 14px;
-  padding: 10px 10px 14px;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius);
-  background: var(--color-surface-soft);
-  color: inherit;
-  text-align: center;
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
-}
-
-.flashcard-card:hover {
-  border-color: var(--color-primary);
-}
-
-.flashcard-card.is-revealed {
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-primary-soft);
-}
-
-.flashcard-card:active {
-  transform: scale(0.995);
-}
-
-.flashcard-staff {
-  display: block;
-  pointer-events: none;
-}
-
-.flashcard-face {
+/* Flashcard study page */
+.flashcard-toolbar {
   display: flex;
-  min-height: 44px;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  margin-top: 10px;
-}
-
-.flashcard-answer {
-  font-size: 36px;
-  font-weight: 700;
-  color: var(--color-primary-strong);
-  letter-spacing: -0.02em;
-}
-
-.flashcard-prompt {
-  color: var(--color-text-muted);
-  font-size: 13px;
-}
-
-.flashcard-meta {
-  display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 10px;
+  gap: 10px;
+}
+
+.flashcard-toolbar .flashcard-instructions {
+  flex: 1 1 220px;
+  margin-top: 0;
+}
+
+.flashcard-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--color-text-muted);
   font-size: 12px;
   font-weight: 600;
 }
 
-.flashcard-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 16px;
+.flashcard-duration select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 11px;
+  background: var(--color-surface-soft);
+  color: var(--color-text);
+  font-size: 13px;
+  font-weight: 600;
 }
 
-.flashcard-actions .btn {
-  flex: 1 1 8rem;
+.flashcard-countdown {
+  margin-top: 6px;
+  color: var(--color-text-muted);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.flashcard-covered {
+  display: flex;
+  min-height: 170px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.flashcard-cover-mark {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .sequence-staff {

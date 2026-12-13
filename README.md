@@ -77,7 +77,8 @@ npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack +
    auto-advance, and JSON export/import/reset.
 9. An interrupted session is saved after every answer; after a reload the
    Practice screen offers to resume or discard it.
-10. Use **Flashcards** to study a note and flip the card to reveal its name.
+10. Use **Flashcards** to look at a note on the staff, watch it hide after a configurable
+    delay (default 3s), then choose its name from the answer buttons.
 11. Use **Melody reading** to read a three-note sequence from left to right, then tap
     the available note buttons (up to 12) in that order. Undo removes the last pick; the
     answer is checked note by note (pitch only; rhythm is not scored yet).
@@ -113,7 +114,7 @@ src/
   i18n/                   language type, English/Vietnamese messages, React context
   ui/                     React components, pages, hooks, styles, Web Audio feedback/note synth
     components/Worksheet.tsx  printable worksheet overlay
-    components/Flashcard.tsx  flip-card note study tool
+    components/Flashcard.tsx  timed note-memory study page
     components/MelodyReading.tsx three-note reading tool
     components/SequenceStaff.tsx multi-note VexFlow staff
     components/TrendChart.tsx dependency-free SVG trend chart
@@ -233,7 +234,7 @@ Covered by automated tests:
 - UI: configure and finish a 10-question session, note playback tap, multiple-choice only,
   duplicate-submit prevention, English ↔ Vietnamese switching and persistence, solfège labels,
   saved presets, printable worksheet, ear training, time attack, resume, reset confirmation,
-  flashcard reveal and advance
+  flashcard timed reveal, answering and advance
 
 Manual checks performed in a production build at desktop and narrow widths: setup, treble/bass
 rendering, ledger lines, multiple choice answering, feedback, summary, progress,

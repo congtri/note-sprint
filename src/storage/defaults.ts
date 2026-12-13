@@ -13,6 +13,7 @@ export function createDefaultSettings(now: string = new Date().toISOString()): A
     noteNaming: 'letter',
     dailyGoalQuestions: 20,
     autoAdvance: false,
+    flashcardRevealSec: 3,
     presets: [],
     defaultClef: DEFAULT_EXERCISE_CONFIG.clefMode,
     defaultNoteRange: { ...DEFAULT_NOTE_RANGE },

@@ -229,7 +229,7 @@ export function PracticePage({
   const [presetName, setPresetName] = useState('');
   const [resumeSnapshot, setResumeSnapshot] = useState<ActiveSessionSnapshot | null>(null);
   const [worksheetOpen, setWorksheetOpen] = useState(false);
-  const [flashcardOpen, setFlashcardOpen] = useState(false);
+  const [flashcardActive, setFlashcardActive] = useState(false);
   const [melodyActive, setMelodyActive] = useState(false);
   const [melodyRunning, setMelodyRunning] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -276,8 +276,8 @@ export function PracticePage({
   );
 
   useEffect(() => {
-    onSessionActiveChange(phase === 'active' || melodyRunning);
-  }, [phase, melodyRunning, onSessionActiveChange]);
+    onSessionActiveChange(phase === 'active' || melodyRunning || flashcardActive);
+  }, [phase, melodyRunning, flashcardActive, onSessionActiveChange]);
 
   useEffect(() => {
     return () => onSessionActiveChange(false);
@@ -440,7 +440,7 @@ export function PracticePage({
       return;
     }
     if (practiceMode === 'flashcards') {
-      setFlashcardOpen(true);
+      setFlashcardActive(true);
       return;
     }
     handleStart();
@@ -570,6 +570,23 @@ export function PracticePage({
     }
     setConfirmQuit(true);
   };
+
+  if (flashcardActive) {
+    return (
+      <Flashcard
+        config={draft}
+        noteNaming={settings.noteNaming}
+        soundEnabled={settings.soundEnabled}
+        theme={theme}
+        revealSec={settings.flashcardRevealSec}
+        mobileNav={mobileNav}
+        onRevealSecChange={(seconds) =>
+          void onUpdateSettings({ flashcardRevealSec: seconds })
+        }
+        onQuit={() => setFlashcardActive(false)}
+      />
+    );
+  }
 
   if (melodyActive) {
     return (
@@ -1272,15 +1289,6 @@ export function PracticePage({
         open={worksheetOpen}
         config={draft}
         onClose={() => setWorksheetOpen(false)}
-      />
-      <Flashcard
-        open={flashcardOpen}
-        config={draft}
-        noteNaming={settings.noteNaming}
-        noteSound={settings.noteSound}
-        soundEnabled={settings.soundEnabled}
-        theme={theme}
-        onClose={() => setFlashcardOpen(false)}
       />
     </section>
   );

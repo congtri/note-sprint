@@ -28,13 +28,14 @@ import {
 } from '../domain/notes';
 import type { ExerciseConfig, Question, QuestionResult } from '../domain/exercise';
 import { isLanguage } from '../i18n/language';
-import { DAILY_GOAL_OPTIONS, NOTE_NAMING_OPTIONS } from './types';
+import { DAILY_GOAL_OPTIONS, FLASHCARD_REVEAL_OPTIONS, NOTE_NAMING_OPTIONS } from './types';
 import { createDefaultSettings } from './defaults';
 import type {
   ActiveSessionSnapshot,
   AppSettings,
   DailyGoalQuestions,
   ExportBundle,
+  FlashcardRevealSec,
   NoteNaming,
   PracticePreset,
   PracticeQuestionResultRecord,
@@ -109,6 +110,13 @@ export function isSessionStatus(value: unknown): value is SessionStatus {
 
 export function isTimeLimitSec(value: unknown): value is TimeLimitSec {
   return typeof value === 'number' && (TIME_LIMIT_OPTIONS as readonly number[]).includes(value);
+}
+
+export function isFlashcardRevealSec(value: unknown): value is FlashcardRevealSec {
+  return (
+    typeof value === 'number' &&
+    (FLASHCARD_REVEAL_OPTIONS as readonly number[]).includes(value)
+  );
 }
 
 export function isSessionMode(value: unknown): value is SessionMode {
@@ -314,6 +322,9 @@ export function parseSettings(raw: unknown): AppSettings {
       ? raw.dailyGoalQuestions
       : base.dailyGoalQuestions,
     autoAdvance: typeof raw.autoAdvance === 'boolean' ? raw.autoAdvance : base.autoAdvance,
+    flashcardRevealSec: isFlashcardRevealSec(raw.flashcardRevealSec)
+      ? raw.flashcardRevealSec
+      : base.flashcardRevealSec,
     presets: Array.isArray(raw.presets)
       ? raw.presets.filter(isPracticePreset).slice(0, MAX_PRESETS)
       : base.presets,
@@ -372,6 +383,9 @@ export function validateSettings(raw: unknown): string[] {
   }
   if (raw.autoAdvance !== undefined && typeof raw.autoAdvance !== 'boolean') {
     errors.push('settings.autoAdvance must be a boolean');
+  }
+  if (raw.flashcardRevealSec !== undefined && !isFlashcardRevealSec(raw.flashcardRevealSec)) {
+    errors.push('settings.flashcardRevealSec is invalid');
   }
   if (raw.presets !== undefined) {
     if (!Array.isArray(raw.presets)) {

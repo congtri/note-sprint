@@ -1,118 +1,248 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   createQuestionGenerator,
   type ExerciseConfig,
   type Question,
 } from '../../domain/exercise';
-import { transposeNote } from '../../domain/notes';
+import { formatNote, notesEqual, type Note } from '../../domain/notes';
 import { useI18n } from '../../i18n/I18nContext';
-import type { NoteNaming, NoteSound } from '../../storage/types';
+import {
+  FLASHCARD_REVEAL_OPTIONS,
+  type FlashcardRevealSec,
+  type NoteNaming,
+} from '../../storage/types';
 import { noteLabel } from '../noteLabels';
-import { playPianoNote } from '../sound';
-import { Dialog } from './Dialog';
+import { playFeedbackSound } from '../sound';
 import { Staff } from './Staff';
 
 interface FlashcardProps {
-  open: boolean;
   config: ExerciseConfig;
   noteNaming: NoteNaming;
-  noteSound: NoteSound;
   soundEnabled: boolean;
   theme: 'light' | 'dark';
-  onClose: () => void;
+  revealSec: FlashcardRevealSec;
+  mobileNav: boolean;
+  onRevealSecChange: (seconds: FlashcardRevealSec) => void;
+  onQuit: () => void;
 }
 
+type FlashcardPhase = 'memorize' | 'answer' | 'feedback';
+
 /**
- * Flashcard study tool: shows a note on the staff, lets the learner guess the
- * name, then flips the card to reveal the answer. It is not a scored session.
+ * Flashcard study page: a note appears on the staff for a configurable time,
+ * then the staff hides and the learner picks the note name from the answer
+ * choices. It is not a scored session.
  */
 export function Flashcard({
-  open,
   config,
   noteNaming,
-  noteSound,
   soundEnabled,
   theme,
-  onClose,
+  revealSec,
+  mobileNav,
+  onRevealSecChange,
+  onQuit,
 }: FlashcardProps) {
   const { t } = useI18n();
   const [index, setIndex] = useState(0);
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [revealed, setRevealed] = useState(false);
-
-  useEffect(() => {
-    if (!open) return;
-    const generator = createQuestionGenerator(
+  const [generator] = useState(() =>
+    createQuestionGenerator(
       { ...config, sessionMode: 'questions', targets: undefined },
       Math.random,
-    );
-    setQuestion(generator.next());
-    setRevealed(false);
-  }, [open, index, config]);
+    ),
+  );
+  const [question, setQuestion] = useState<Question | null>(null);
+  const [phase, setPhase] = useState<FlashcardPhase>('memorize');
+  const [selected, setSelected] = useState<Note | null>(null);
+  const [remainingMs, setRemainingMs] = useState(revealSec * 1000);
 
-  if (!open || !question) return null;
+  useEffect(() => {
+    setQuestion(generator.next());
+    setSelected(null);
+    setPhase('memorize');
+  }, [generator, index]);
+
+  useEffect(() => {
+    if (phase !== 'memorize') return;
+    const duration = revealSec * 1000;
+    const deadline = Date.now() + duration;
+    setRemainingMs(duration);
+    const timer = window.setInterval(() => {
+      const left = deadline - Date.now();
+      if (left <= 0) {
+        window.clearInterval(timer);
+        setRemainingMs(0);
+        setPhase('answer');
+        return;
+      }
+      setRemainingMs(left);
+    }, 100);
+    return () => window.clearInterval(timer);
+  }, [phase, revealSec, index]);
+
+  if (!question) return null;
 
   const answer = noteLabel(question.note, noteNaming);
   const clef =
     question.clef === 'treble' ? t('clef.label.treble') : t('clef.label.bass');
+  const correct = selected !== null && notesEqual(selected, question.note);
+  const secondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
+  const sessionHeaderTarget =
+    typeof document === 'undefined'
+      ? null
+      : document.getElementById('practice-session-header');
 
-  const handleNext = () => setIndex((current) => current + 1);
-  const handlePlay = () =>
-    playPianoNote(transposeNote(question.note, config.transposition), noteSound);
+  const answerButtonClass = (choice: Note) => {
+    if (phase !== 'feedback') return 'answer-button';
+    if (notesEqual(choice, question.note)) return 'answer-button is-correct';
+    if (selected && notesEqual(choice, selected)) return 'answer-button is-wrong';
+    return 'answer-button is-dimmed';
+  };
+
+  const handlePick = (note: Note) => {
+    if (phase !== 'answer') return;
+    setSelected(note);
+    setPhase('feedback');
+    playFeedbackSound(notesEqual(note, question.note), soundEnabled);
+  };
 
   return (
-    <Dialog open={open} title={t('flashcards.title')} onClose={onClose}>
-      <p className="flashcard-instructions">{t('flashcards.instructions')}</p>
-
-      <button
-        type="button"
-        className={`flashcard-card ${revealed ? 'is-revealed' : ''}`}
-        aria-pressed={revealed}
-        aria-label={revealed ? answer : t('flashcards.tapToReveal')}
-        onClick={() => setRevealed((current) => !current)}
-      >
-        <span className="flashcard-staff">
-          <Staff
-            clef={question.clef}
-            note={question.note}
-            theme={theme}
-            keySignature={config.keySignature}
-          />
-        </span>
-        <span className="flashcard-face">
-          {revealed ? (
-            <strong className="flashcard-answer">{answer}</strong>
-          ) : (
-            <span className="flashcard-prompt">{t('flashcards.tapToReveal')}</span>
-          )}
-        </span>
-      </button>
-
-      <div className="flashcard-meta">
-        <span>{clef}</span>
-        <span>{t('flashcards.cardCount', { count: index + 1 })}</span>
-      </div>
-
-      <div className="flashcard-actions">
-        <button
-          type="button"
-          className="btn btn-secondary"
-          onClick={() => setRevealed((current) => !current)}
-        >
-          {revealed ? t('flashcards.hide') : t('flashcards.reveal')}
-        </button>
-        {soundEnabled && (
-          <button type="button" className="btn btn-ghost" onClick={handlePlay}>
-            {t('flashcards.play')}
+    <section className="page practice-page flashcard-page">
+      <div className="session-bar glass-secondary">
+        <div className="session-meta">
+          <span className="session-count">
+            {t('flashcards.cardCount', { count: index + 1 })}
+          </span>
+          <span className="session-clef">{clef}</span>
+        </div>
+        <div className="session-actions">
+          <button type="button" className="btn btn-ghost btn-small" onClick={onQuit}>
+            {t('session.quit')}
           </button>
-        )}
-        <button type="button" className="btn btn-primary" onClick={handleNext}>
-          {t('flashcards.next')}
-        </button>
-        <button type="button" className="btn btn-ghost" onClick={onClose}>
-          {t('flashcards.close')}
-        </button>
+        </div>
       </div>
-    </Dialog>
+
+      {mobileNav &&
+        sessionHeaderTarget &&
+        createPortal(
+          <div className="practice-session-header-content">
+            <span className="practice-session-progress" aria-hidden="true" />
+            <span className="practice-session-count">
+              {t('flashcards.cardCount', { count: index + 1 })}
+            </span>
+            <button type="button" className="btn btn-ghost btn-small" onClick={onQuit}>
+              {t('session.quit')}
+            </button>
+          </div>,
+          sessionHeaderTarget,
+        )}
+
+      <div className="flashcard-toolbar">
+        <p className="flashcard-instructions">{t('flashcards.instructions')}</p>
+        <label className="flashcard-duration">
+          <span>{t('flashcards.revealTime')}</span>
+          <select
+            value={revealSec}
+            aria-label={t('flashcards.revealTime')}
+            onChange={(event) =>
+              onRevealSecChange(Number(event.target.value) as FlashcardRevealSec)
+            }
+          >
+            {FLASHCARD_REVEAL_OPTIONS.map((option) => (
+              <option key={option} value={option}>
+                {option}s
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div className="staff-card">
+        {phase === 'answer' ? (
+          <div className="flashcard-covered">
+            <span className="flashcard-cover-mark" aria-hidden="true">
+              ?
+            </span>
+            <span className="field-hint">{t('flashcards.hiddenPrompt')}</span>
+          </div>
+        ) : (
+          <>
+            <Staff
+              clef={question.clef}
+              note={question.note}
+              theme={theme}
+              keySignature={config.keySignature}
+            />
+            {phase === 'memorize' && (
+              <p
+                className="flashcard-countdown"
+                role="timer"
+                aria-label={t('flashcards.hideCountdown', { seconds: secondsLeft })}
+              >
+                {t('flashcards.hideCountdown', { seconds: secondsLeft })}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
+      {phase !== 'memorize' && (
+        <div className="answer-area">
+          <h2
+            className={`question-heading ${phase === 'feedback' ? (correct ? 'is-correct' : 'is-wrong') : ''}`}
+            aria-live={phase === 'answer' ? 'polite' : undefined}
+          >
+            {phase === 'feedback' ? (
+              <>
+                <span className="answer-explanation">
+                  {correct ? t('session.correct') : t('session.wrong')}
+                  {', '}
+                  {t('session.correctAnswerLabel')}
+                </span>
+                <span>{answer}</span>
+              </>
+            ) : (
+              t('flashcards.answerPrompt')
+            )}
+          </h2>
+
+          <div
+            className="answer-grid answer-grid-choice"
+            role="group"
+            aria-label={t('session.answerChoices')}
+          >
+            {question.choices.map((choice) => {
+              const choiceLabel = noteLabel(choice, noteNaming);
+              return (
+                <button
+                  key={formatNote(choice)}
+                  type="button"
+                  className={answerButtonClass(choice)}
+                  onClick={() => handlePick(choice)}
+                  disabled={phase === 'feedback'}
+                  aria-label={t('session.answerOption', { letter: choiceLabel })}
+                >
+                  {choiceLabel}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {phase === 'feedback' && (
+        <div className="next-row">
+          <button
+            type="button"
+            className="btn btn-primary btn-large"
+            onClick={() => setIndex((current) => current + 1)}
+            autoFocus
+          >
+            {t('flashcards.next')}
+          </button>
+        </div>
+      )}
+    </section>
   );
 }

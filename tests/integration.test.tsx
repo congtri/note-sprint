@@ -362,7 +362,7 @@ describe('new practice features', () => {
     expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(1);
   });
 
-  it('opens the flashcard study tool', async () => {
+  it('opens the flashcard study page and asks for the hidden note', async () => {
     const user = userEvent.setup();
     render(<App />);
 
@@ -371,22 +371,32 @@ describe('new practice features', () => {
       screen.queryByRole('dialog', { name: 'Flashcards' }),
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Open flashcards' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Flashcards' });
 
-    await user.click(within(dialog).getByRole('button', { name: 'Reveal answer' }));
+    // The note is shown first; answer choices stay hidden until the timer ends.
+    expect(screen.getByRole('timer')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Answer / })).not.toBeInTheDocument();
+
+    await user.selectOptions(
+      screen.getByRole('combobox', { name: 'Display time' }),
+      '1',
+    );
+
+    const answers = await screen.findAllByRole(
+      'button',
+      { name: /^Answer / },
+      { timeout: 3000 },
+    );
+    await user.click(answers[0] as HTMLElement);
+
+    const nextCard = screen.getByRole('button', { name: 'Next card' });
+    await user.click(nextCard);
+    expect(await screen.findByRole('timer')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Answer / })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Quit' }));
     expect(
-      within(dialog).getByRole('button', { name: 'Hide answer' }),
+      await screen.findByRole('button', { name: 'Open flashcards' }),
     ).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole('button', { name: 'Next card' }));
-    expect(
-      within(dialog).getByRole('button', { name: 'Reveal answer' }),
-    ).toBeInTheDocument();
-
-    await user.click(within(dialog).getByRole('button', { name: 'Close' }));
-    expect(
-      screen.queryByRole('dialog', { name: 'Flashcards' }),
-    ).not.toBeInTheDocument();
   });
 
   it('saves a playback transposition for transposing instruments', async () => {
