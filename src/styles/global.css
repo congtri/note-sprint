@@ -814,6 +814,11 @@ svg {
   min-height: var(--control-height);
 }
 
+#practice-settings-panel select {
+  height: 36px;
+  min-height: 36px;
+}
+
 .settings-tools {
   display: flex;
   margin-top: 20px;
@@ -3090,6 +3095,10 @@ button.melody-selection-item:focus-visible .melody-remove {
     z-index: 12;
   }
 
+  .next-row {
+    position: static;
+  }
+
   .melody-actions {
     isolation: isolate;
     margin: 0 -6px -6px;
@@ -3164,6 +3173,14 @@ button.melody-selection-item:focus-visible .melody-remove {
 
   .practice-page {
     gap: 12px;
+  }
+
+  .staff-play {
+    padding-bottom: 6px;
+  }
+
+  .staff-play .staff-tap-hint {
+    margin-top: 4px;
   }
 
   .mode-grid {

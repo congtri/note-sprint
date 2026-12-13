@@ -454,7 +454,7 @@ const vi: Record<MessageKey, string> = {
   'questionCount.unlimited': 'Không giới hạn',
 
   'timeLimit.off': 'Tắt',
-  'timeLimit.seconds': '{seconds} giây',
+  'timeLimit.seconds': '{seconds}\ngiây',
 
   'rangePreset.staff': 'Trong khuông',
   'rangePreset.oneLedger': '+1 dòng phụ',
