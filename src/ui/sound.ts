@@ -1,4 +1,10 @@
-import { noteFrequency, type Note } from '../domain/notes';
+import {
+  formatNote,
+  noteFrequency,
+  noteFromMidi,
+  noteToMidi,
+  type Note,
+} from '../domain/notes';
 import type { NoteSound } from '../storage/types';
 import { PIANO_SAMPLE_DIR, PIANO_SAMPLE_FILES } from './pianoSamples';
 
@@ -57,10 +63,10 @@ export function getPianoSampleUrl(
   note: Note,
   randomValue: number = Math.random(),
 ): string | null {
-  // The bundled pack only contains natural notes; accidentals use the synth
-  // so the pitch stays correct instead of playing a neighbouring sample.
-  if (note.accidental) return null;
-  const files = PIANO_SAMPLE_FILES[`${note.letter}${note.octave}`];
+  // The pack spells every key with sharps, so flats resolve to the enharmonic
+  // sharp (for example Db4 plays the C#4 take) instead of a wrong neighbour.
+  const key = formatNote(noteFromMidi(noteToMidi(note)));
+  const files = PIANO_SAMPLE_FILES[key];
   if (!files || files.length === 0) return null;
   const file =
     files[Math.min(files.length - 1, Math.max(0, Math.floor(randomValue * files.length)))];

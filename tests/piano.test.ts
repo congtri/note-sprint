@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { PIANO_SAMPLE_FILES } from '../src/ui/pianoSamples';
 import { getPianoSampleUrl, playPianoNote } from '../src/ui/sound';
 
 class FakeParam {
@@ -63,7 +64,14 @@ afterEach(() => {
 });
 
 describe('piano samples', () => {
-  it('maps every natural note in the app range to a recorded take', () => {
+  it('maps the full 88-key range to recorded takes', () => {
+    expect(Object.keys(PIANO_SAMPLE_FILES)).toHaveLength(88);
+    for (const files of Object.values(PIANO_SAMPLE_FILES)) {
+      expect(files).toHaveLength(1);
+    }
+  });
+
+  it('maps every natural note in the app range to its recorded take', () => {
     for (let octave = 2; octave <= 6; octave += 1) {
       for (const letter of ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const) {
         const url = getPianoSampleUrl({ letter, octave }, 0);
@@ -73,13 +81,31 @@ describe('piano samples', () => {
     }
   });
 
-  it('returns null for notes without a sample', () => {
+  it('returns null for notes outside the 88-key pack', () => {
     expect(getPianoSampleUrl({ letter: 'C', octave: 9 })).toBeNull();
   });
 
-  it('uses the synth for accidentals so the pitch is not wrong', () => {
-    expect(getPianoSampleUrl({ letter: 'C', octave: 4, accidental: '#' })).toBeNull();
-    expect(getPianoSampleUrl({ letter: 'D', octave: 4, accidental: 'b' })).toBeNull();
+  it('uses the sharp-spelled take for accidentals', () => {
+    expect(getPianoSampleUrl({ letter: 'C', octave: 4, accidental: '#' }, 0)).toContain(
+      '448539__tedagame__c4.ogg',
+    );
+    expect(getPianoSampleUrl({ letter: 'D', octave: 4, accidental: 'b' }, 0)).toContain(
+      '448539__tedagame__c4.ogg',
+    );
+    expect(getPianoSampleUrl({ letter: 'A', octave: 0, accidental: '#' }, 0)).toContain(
+      '448573__tedagame__a0.ogg',
+    );
+  });
+
+  it('never plays the natural take for an accidental', () => {
+    for (let octave = 1; octave <= 7; octave += 1) {
+      for (const letter of ['C', 'D', 'F', 'G', 'A'] as const) {
+        const natural = getPianoSampleUrl({ letter, octave }, 0);
+        const sharp = getPianoSampleUrl({ letter, octave, accidental: '#' }, 0);
+        expect(sharp).not.toBeNull();
+        expect(sharp).not.toBe(natural);
+      }
+    }
   });
 });
 

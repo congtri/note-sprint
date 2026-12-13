@@ -40,8 +40,12 @@ Other scripts:
 npm test           # unit + integration tests
 npm run typecheck  # tsc --noEmit
 npm run icons      # regenerate PWA icons in public/icons
-npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack
+npm run piano-samples  # regenerate src/ui/pianoSamples.ts from the audio pack + map
 ```
+
+> `scripts/piano-sample-map.json` holds the note → file mapping for the 88 keys (A0–C8).
+> The pack's downloaded filenames drop sharps, so the map was built from the original
+> Freesound sound titles rather than from the local file names.
 
 > Service workers are intentionally disabled in `npm run dev`. PWA installation and offline
 > behavior must be verified against `npm run build && npm run preview` (HTTPS or localhost).
@@ -269,8 +273,8 @@ settings, light/dark themes, and offline reload.
 - No JSON merge import; import replaces data after validation and confirmation.
 - Import validation error details are currently shown in English technical language in both UI
   languages; the surrounding headings and actions are translated.
-- Note playback uses recorded piano samples for natural notes and a synthesized piano-like timbre
-  for accidentals (the sample pack has no accidentals).
+- Note playback uses recorded piano samples for the full 88-key range (A0–C8) when the piano
+  sound is selected; the synth remains the fallback for notes outside the pack.
 
 See `IMPLEMENTATION_REPORT.md` for the requirement-by-requirement summary.
 
